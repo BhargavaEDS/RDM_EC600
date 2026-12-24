@@ -1,0 +1,141 @@
+<?xml version="1.0"?>
+<settings>
+    <TerminalIO>
+        <InputSource>1</InputSource>
+        <InputMode2>10</InputMode2>
+        <Filename>$PROJ_DIR$\TermIOInput.txt</Filename>
+        <InputEcho>1</InputEcho>
+        <ShowReset>0</ShowReset>
+        <InputEncodingICU>0</InputEncodingICU>
+        <OutputEncodingICU>0</OutputEncodingICU>
+    </TerminalIO>
+    <Stack>
+        <FillEnabled>1</FillEnabled>
+        <OverflowWarningsEnabled>1</OverflowWarningsEnabled>
+        <WarningThreshold>80</WarningThreshold>
+        <SpWarningsEnabled>1</SpWarningsEnabled>
+        <WarnLogOnly>1</WarnLogOnly>
+        <UseTrigger>1</UseTrigger>
+        <TriggerName>main</TriggerName>
+        <LimitSize>0</LimitSize>
+        <ByteLimit>50</ByteLimit>
+    </Stack>
+    <Trace1>
+        <Enabled>0</Enabled>
+        <ShowSource>1</ShowSource>
+    </Trace1>
+    <PlDriver>
+        <MemConfigValue>C:\iar\ewarm-9.70.2\arm\config\debugger\ST\STM32F030RC.ddf</MemConfigValue>
+        <FirstRun>0</FirstRun>
+    </PlDriver>
+    <StLinkDriver>
+        <CpuHaltOnBreakpointSet>_ 0</CpuHaltOnBreakpointSet>
+        <LeaveTargetRunning>_ 0</LeaveTargetRunning>
+        <CStepIntDis>_ 0</CStepIntDis>
+        <stlinkResetStyle>0</stlinkResetStyle>
+        <stlinkResetStrategy>0</stlinkResetStrategy>
+        <stlinkserialNo>051F0D13A318303030303032</stlinkserialNo>
+        <stlinkfoundProbes />
+    </StLinkDriver>
+    <ArmDriver>
+        <EnableCache>0</EnableCache>
+        <EnforceMemoryConfiguration>1</EnforceMemoryConfiguration>
+    </ArmDriver>
+    <DebugChecksum>
+        <Checksum>1536042360</Checksum>
+    </DebugChecksum>
+    <Exceptions>
+        <StopOnThrow>_ 0</StopOnThrow>
+        <StopOnUncaught>_ 0</StopOnUncaught>
+    </Exceptions>
+    <Disassembly>
+        <MixedMode>1</MixedMode>
+    </Disassembly>
+    <CallStack>
+        <ShowArgs>0</ShowArgs>
+    </CallStack>
+    <InterruptLog>
+        <GraphEnabled>0</GraphEnabled>
+        <LogEnabled>0</LogEnabled>
+        <ShowTimeLog>1</ShowTimeLog>
+        <SumEnabled>0</SumEnabled>
+        <ShowTimeSum>1</ShowTimeSum>
+        <SumSortOrder>0</SumSortOrder>
+    </InterruptLog>
+    <DataLog>
+        <GraphEnabled>0</GraphEnabled>
+        <LogEnabled>0</LogEnabled>
+        <ShowTimeLog>1</ShowTimeLog>
+        <SumEnabled>0</SumEnabled>
+        <ShowTimeSum>1</ShowTimeSum>
+    </DataLog>
+    <Interrupts>
+        <Enabled>1</Enabled>
+    </Interrupts>
+    <MemConfig>
+        <Base>1</Base>
+        <Manual>0</Manual>
+        <Ddf>1</Ddf>
+        <TypeViol>0</TypeViol>
+        <Stop>1</Stop>
+    </MemConfig>
+    <Simulator>
+        <Freq>10000000</Freq>
+        <FreqHi>0</FreqHi>
+        <MultiCoreRunAll>1</MultiCoreRunAll>
+    </Simulator>
+    <struct_types>
+        <Fmt0>Device_InitTypeDef-DIN	4	0</Fmt0>
+        <Fmt1>GNSS_InitTypeDef-Used_Satellite	3	0</Fmt1>
+        <Fmt2>GPRS_InitTypeDef-Signal_Strength	3	0</Fmt2>
+        <Fmt3>RTC_DateTypeDef-RTC_Date	3	0</Fmt3>
+        <Fmt4>RTC_DateTypeDef-RTC_Month	3	0</Fmt4>
+        <Fmt5>RTC_DateTypeDef-RTC_Year	3	0</Fmt5>
+        <Fmt6>RTC_TimeTypeDef-RTC_H12	3	0</Fmt6>
+        <Fmt7>RTC_TimeTypeDef-RTC_Hours	3	0</Fmt7>
+        <Fmt8>RTC_TimeTypeDef-RTC_Minutes	3	0</Fmt8>
+        <Fmt9>RTC_TimeTypeDef-RTC_Seconds	3	0</Fmt9>
+    </struct_types>
+    <array_types>
+        <Fmt0>char[2310]	5	0</Fmt0>
+        <Fmt1>char[3]	3	0</Fmt1>
+        <Fmt2>char[50]	3	0</Fmt2>
+        <Fmt3>uint8_t[3]	3	0</Fmt3>
+    </array_types>
+    <watch_formats>
+        <Fmt0>{W}42:FA	4	0</Fmt0>
+        <Fmt1>{W}42:Flag_SIM2	3	0</Fmt1>
+        <Fmt2>{W}42:FlashAddress	4	0</Fmt2>
+        <Fmt3>{W}42:GP_Counter	5	0</Fmt3>
+        <Fmt4>{W}42:Protocol	5	0</Fmt4>
+        <Fmt5>{W}42:SIM_REG_Err	3	0</Fmt5>
+        <Fmt6>{W}42:Speed_Limit	3	0</Fmt6>
+        <Fmt7>{W}42:TA	3	0</Fmt7>
+        <Fmt8>{W}42:Temp	4	0</Fmt8>
+        <Fmt9>{W}42:Tilt_CNT	3	0</Fmt9>
+        <Fmt10>{W}42:Vehicle.DIN	4	0</Fmt10>
+        <Fmt11>{W}42:calculatedcrc	3	0</Fmt11>
+        <Fmt12>{W}42:dummy_speed	3	0</Fmt12>
+        <Fmt13>{W}42:receivedcrc	3	0</Fmt13>
+        <Fmt14>{W}42:restartdowncount	3	0</Fmt14>
+    </watch_formats>
+    <Trace2>
+        <Enabled>0</Enabled>
+        <ShowSource>0</ShowSource>
+    </Trace2>
+    <TermIOLog>
+        <LoggingEnabled>_ 0</LoggingEnabled>
+        <LogFile>_ ""</LogFile>
+    </TermIOLog>
+    <DisassembleMode>
+        <mode>0</mode>
+    </DisassembleMode>
+    <Breakpoints2>
+        <Count>0</Count>
+    </Breakpoints2>
+    <Aliases>
+        <Count>0</Count>
+        <SuppressDialog>0</SuppressDialog>
+        <SuppressResolveSourcesForDebugTarget>1</SuppressResolveSourcesForDebugTarget>
+    </Aliases>
+</settings>
