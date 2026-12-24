@@ -275,8 +275,7 @@ void AMD3_Validating_Response(char *GPRS_MsgBuffer, char *loc_buffer, FlagStatus
                 {
                   *Flag_OK = SET;
                   Flag_AMD = SET;
-                  //sprintf(&SRVR_IP[MAIN][0],"23.20.152.204");
-                  sprintf(&SRVR_IP[MAIN][0],"45.115.177.37");
+                  sprintf(&SRVR_IP[MAIN][0],"23.20.152.204");
                   
                   Flag_TCPCloseAfterResp[MAIN] = SET;
                   TCP_ClosewaitTime = 10;
@@ -355,8 +354,7 @@ void AMD3_Validating_Response(char *GPRS_MsgBuffer, char *loc_buffer, FlagStatus
               {
                 if(Flag_CLRcmd)
                 {
-                  //                      SRVR_Port[MAIN] = 8090;
-                  SRVR_Port[MAIN]=20095;
+                  SRVR_Port[MAIN] = 8090;
                   
                   *Flag_OK = SET;
                   Flag_AMD = SET;
@@ -432,9 +430,7 @@ void AMD3_Validating_Response(char *GPRS_MsgBuffer, char *loc_buffer, FlagStatus
                 if(Flag_CLRcmd)
                 {
                   
-                  //                      sprintf(&SRVR_IP[EMR][0],"13.234.46.63");
-                  
-                  sprintf(&SRVR_IP[EMR][0],"45.115.177.37");
+                  sprintf(&SRVR_IP[EMR][0],"13.234.46.63");
                   
                   
                   *Flag_OK = SET;
@@ -525,8 +521,7 @@ void AMD3_Validating_Response(char *GPRS_MsgBuffer, char *loc_buffer, FlagStatus
               {
                 if(Flag_CLRcmd)
                 {
-                  //SRVR_Port[EMR] = 20020;
-                  SRVR_Port[EMR] = 20099;
+                  SRVR_Port[EMR] = 20020;
                   *Flag_OK = SET;
                   Flag_AMD = SET;
                   

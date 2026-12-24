@@ -100,11 +100,11 @@ REG_LM2576(ENABLE);
 //   Flag_TxENB = SET;
    
    
-   strcpy(SRVR_IP[0],"45.115.177.37");
-   SRVR_Port[0]=20095;//45.115.177.37:53390
-   
-   strcpy(SRVR_IP[TER],"45.115.177.37");
-   SRVR_Port[TER]=20098;
+//   strcpy(SRVR_IP[0],"45.115.177.37");
+//   SRVR_Port[0]=20095;//45.115.177.37:53390
+//   
+//   strcpy(SRVR_IP[TER],"45.115.177.37");
+//   SRVR_Port[TER]=20098;
    
    
    /*--------------------- Main While Loop --------------------------------------*/  

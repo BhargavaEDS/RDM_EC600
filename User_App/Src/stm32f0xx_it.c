@@ -906,8 +906,10 @@ void USART1_IRQHandler(void)
            Flag_ServerConf[SRV] = SET;
            memset(CC_Source,0, sizeof(CC_Source));//  memset(CC_Source,0, sizeof(CC_Source_TER));  TBD GG
            sprintf(CC_Source,"%s", SRVR_IP[SRV]);  //remove , for CC packect tbd by shubham  
+           
            memset(CC_IP, 0, sizeof(CC_IP));
            sprintf(CC_IP,"%s",SRVR_IP[SRV]); 
+           
            Flag_RecieveCfg = SET; 
            memset(Recieve_Buffer,0, sizeof(Recieve_Buffer));
            Data_RcvCnt = 0;
