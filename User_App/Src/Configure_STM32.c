@@ -157,11 +157,11 @@ void INIT_ADC(void)
   GPIO_InitStructure.GPIO_Mode = GPIO_Mode_AN;                                  
   GPIO_InitStructure.GPIO_PuPd = GPIO_PuPd_NOPULL ;
   
-  GPIO_InitStructure.GPIO_Pin = PIN_TEMP | PIN_PB | PIN_AIN1 | PIN_AIN2 ;       // ANALOG PINS FOR LDR, INTERNAL BATTERY , ANALOG 1 & ANALOG 2 SENSE 
+  GPIO_InitStructure.GPIO_Pin = PIN_TEMP | PIN_PB | PIN_AIN1 | PIN_AIN2 | PIN_AIN4 ;       // ANALOG PINS FOR LDR, INTERNAL BATTERY , ANALOG 1 & ANALOG 2 SENSE 
   GPIO_Init(PORT_ANALOG, &GPIO_InitStructure); 
   
   
-  GPIO_InitStructure.GPIO_Pin = PIN_AIN3 | PIN_IBV;
+  GPIO_InitStructure.GPIO_Pin = PIN_EBV | PIN_AIN3 | PIN_IBV;
   GPIO_Init(PORT_ANALOG3, &GPIO_InitStructure);// ANALOG PIN FOR EXTERNAL BATTERY SENSE 
   
 
@@ -170,7 +170,7 @@ void INIT_ADC(void)
   DMA_InitStructure.DMA_PeripheralBaseAddr = (uint32_t)ADC1_DR_Address;         // ADC DATA REGISTER VALUE 
   DMA_InitStructure.DMA_MemoryBaseAddr     = (uint32_t)ADCConvertedValue;       // DESTINATION BUFFER TO STORE CONVERTED VALUES 
   DMA_InitStructure.DMA_DIR                = DMA_DIR_PeripheralSRC;             // PERIPHERAL IS SOURCE 
-  DMA_InitStructure.DMA_BufferSize         = 6;                                 // NUMBER OF CHANNELS IS 5 
+  DMA_InitStructure.DMA_BufferSize         = 8;                                 // NUMBER OF CHANNELS IS 5 
   DMA_InitStructure.DMA_PeripheralInc      = DMA_PeripheralInc_Disable;         // NO AUTO-INCREMENT IN PERIPHERAL ADDRESS
   DMA_InitStructure.DMA_MemoryInc          = DMA_MemoryInc_Enable;              // AUTO-INCREMENT IN MEMORY ADDRESS  
   DMA_InitStructure.DMA_PeripheralDataSize = DMA_PeripheralDataSize_HalfWord;   // PERIPHERAL DATA SIZE IS HALF WORD 
@@ -206,7 +206,7 @@ void INIT_ADC(void)
     CHANNEL 12=> INTERNAL/ VEHICLE BATTERY VOLTAGE SENSE 
     CHANNEL 14=> EXTERNAL/ VEHICLE BATTERY VOLTAGE SENSE 
   ----------------------------------------------------------------------------*/
-  ADC_ChannelConfig(ADC1, (ADC_Channel_1 | ADC_Channel_4 | ADC_Channel_5 | ADC_Channel_6 | ADC_Channel_12 |ADC_Channel_14), ADC_SampleTime_239_5Cycles);           
+  ADC_ChannelConfig(ADC1, (ADC_Channel_1 | ADC_Channel_4 | ADC_Channel_5 | ADC_Channel_6 | ADC_Channel_7 | ADC_Channel_12 | ADC_Channel_13 |ADC_Channel_14), ADC_SampleTime_239_5Cycles);           
   
   
   

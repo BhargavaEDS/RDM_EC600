@@ -908,7 +908,7 @@ void USART1_IRQHandler(void)
            sprintf(CC_Source,"%s", SRVR_IP[SRV]);  //remove , for CC packect tbd by shubham  
            
            memset(CC_IP, 0, sizeof(CC_IP));
-           sprintf(CC_IP,"%s",SRVR_IP[SRV]); 
+           sprintf(CC_IP,"%s",SRVR_IP[SRV]); //for amd3 added, tbd by bhargav
            
            Flag_RecieveCfg = SET; 
            memset(Recieve_Buffer,0, sizeof(Recieve_Buffer));

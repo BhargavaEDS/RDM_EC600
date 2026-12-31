@@ -785,7 +785,7 @@ void GPRS_Managment(void)
       
       if(Flag_HitHealth_Server == SET && Flag_ValidNetwork)
       {
-         Hit_HLT_IP();
+        Hit_HLT_IP();
         Flag_HitHealth_Server = RESET;      
       }
       
@@ -840,11 +840,11 @@ void Set_TCPData(uint8_t SRVR)                                                  
   
   
   
-
-RTC_GetTime(RTC_Format_BIN, &RTC_Time);
-RTC_GetDate(RTC_Format_BIN, &RTC_Date);
-
-// FETCH DATE FROM RTC CALENDAR
+  
+  RTC_GetTime(RTC_Format_BIN, &RTC_Time);
+  RTC_GetDate(RTC_Format_BIN, &RTC_Date);
+  
+  // FETCH DATE FROM RTC CALENDAR
   sprintf(Date,"%02d%02d20%02d,",RTC_Date.RTC_Date,RTC_Date.RTC_Month,RTC_Date.RTC_Year);  // GET DATE FROM CALENDAR 
   
   RTC_GetTime(RTC_Format_BIN, &RTC_Time);                                     // FETCH TIME FROM CALENDAR
@@ -910,7 +910,7 @@ RTC_GetDate(RTC_Format_BIN, &RTC_Date);
       if((Protocol == HP_PC)  && (SRVR == MAIN))Flag_SMS_EMRF = SET; 
       
       if((Protocol == NIC_OD) && (SRVR == MAIN))strcat((char*)TCP_ServerData,"EO,");
-       else if((Protocol == UK) && (SRVR == MAIN))strcat((char*)TCP_ServerData,"EC,");
+      else if((Protocol == UK) && (SRVR == MAIN))strcat((char*)TCP_ServerData,"EC,");
       else                                      strcat((char*)TCP_ServerData,"EA,");  
       
       AID     = 11;
@@ -944,7 +944,7 @@ RTC_GetDate(RTC_Format_BIN, &RTC_Date);
       
       if((Protocol == BSNL_MH || Protocol == NIC_OD) && (SRVR == MAIN))
         strcat((char*)TCP_ServerData,"GO,");
-     else  if((Protocol == UK) && (SRVR == MAIN))
+      else  if((Protocol == UK) && (SRVR == MAIN))
         strcat((char*)TCP_ServerData,"GF,");
       else        strcat((char*)TCP_ServerData,"GX,");
       
@@ -1163,7 +1163,7 @@ RTC_GetDate(RTC_Format_BIN, &RTC_Date);
         {
           if(Calc_Distance(Pkt_Lat,Pkt_Long,Geo_Lat,Geo_Long) < 500)
           {
- 
+            
             {
               strcat((char*)TCP_ServerData,IRNSSData.LAT);
               strcat((char*)TCP_ServerData,IRNSSData.LON);
@@ -1231,7 +1231,7 @@ RTC_GetDate(RTC_Format_BIN, &RTC_Date);
           }
         }
       }
-     
+      
       if(IRNSSData.DIRECTION[0] == 0)
       {
         if((Protocol == UK_PC || Protocol == UK)&& (SRVR == MAIN))strcat((char*)TCP_ServerData,"0,");
@@ -1737,7 +1737,7 @@ RTC_GetDate(RTC_Format_BIN, &RTC_Date);
   {
     strcat((char*)TCP_ServerData,"()*"); // skip check sum in this step to have null character here
   }
-   else if((Protocol == UK) && (SRVR == MAIN))
+  else if((Protocol == UK) && (SRVR == MAIN))
   {
     strcat((char*)TCP_ServerData,"XX*"); // skip check sum in this step to have null character here
   }
@@ -1815,6 +1815,18 @@ void Read_SMS(void)
       if(Ptr > SPtr)strncpy(GPRSData.Mobile_No,SPtr,Ptr-SPtr);  
     }
   }
+  else if(Ptr = strstr((char*)GPRS_MsgBuffer,"UNREAD"))                                 // EXTRACT SENDER MOBILE NUMBER WITHOUT +91
+  {
+    //    Flag_MsgSrvr = SET;
+    memset(GPRSData.Mobile_No,0,15);
+    Ptr += 9;
+    SPtr = Ptr;
+    if(Ptr = strstr(Ptr,","))
+    {
+      Ptr -= 1;
+      if(Ptr > SPtr)strncpy(GPRSData.Mobile_No,SPtr,Ptr-SPtr);  
+    }
+  }
   
   if(strstr((char*)GPRS_MsgBuffer,"@MASS#PWD"))
   {
@@ -1840,7 +1852,9 @@ void Read_SMS(void)
   //  }
   //  
   // Send AT Command
+  
   //Modem_PutString("AT+CMGD=1,4");WAIT_MODEM_RESP(2);
+  
   sprintf(loc_buffer,"@%s#SEND-",PWD_IN);
   
   if(Protocol == UK_PC && (strstr((char*)GPRS_MsgBuffer,"$")))
@@ -2019,7 +2033,7 @@ void Read_SMS(void)
                 if((Reply_No[0] != 'N') && (Reply_No[0] != 0))
                 {
                   Flag_ACTV = SET;
-                   Send_ACTV_HCHK_Resp();
+                  Send_ACTV_HCHK_Resp();
                   Send_SMS(HLTH_ACTV,SET);
                   goto END_MSG;                                                  // SKIP THE NEXT STEPS & JUMP TO END POINT 
                 }
@@ -2076,7 +2090,7 @@ void Read_SMS(void)
                 if((Reply_No[0] != 'N') && (Reply_No[0] != 0))
                 {
                   Flag_HCHK = SET;
-                    Send_ACTV_HCHK_Resp();
+                  Send_ACTV_HCHK_Resp();
                   Send_SMS(HLTH_ACTV,SET);
                   goto END_MSG;                                                  // SKIP THE NEXT STEPS & JUMP TO END POINT 
                 }
@@ -2374,6 +2388,89 @@ void Read_SMS(void)
         }
         
       }
+      
+      /***********************SELECT FORECED BL ALERT *******************************/ 
+      if(Ptr = strstr((char*)GPRS_MsgBuffer,"ALTBL"))
+      {
+        Flag_OK = SET;
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_BattLo_Alert = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_SMS;
+      }
+      else   if(Ptr = strstr((char*)GPRS_MsgBuffer,"ALTBH"))
+      {
+        Flag_OK = SET;
+        
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_IBVChg = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_SMS;
+      }
+      else  if(Ptr = strstr((char*)GPRS_MsgBuffer,"ALTHA"))
+      {
+        Flag_OK = SET;
+        
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_HA = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_SMS;
+      }
+      else  if(Ptr = strstr((char*)GPRS_MsgBuffer,"ALTHB"))
+      {
+        Flag_OK = SET;
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_HB = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_SMS;
+      }
+      else  if(Ptr = strstr((char*)GPRS_MsgBuffer,"ALTRT"))
+      {
+        Flag_OK = SET;
+        
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_RT = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_SMS;
+      }
+      else  if(Ptr = strstr((char*)GPRS_MsgBuffer,"ALTSOS"))
+      {
+        Flag_OK = SET;
+        
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_1EA = SET;
+        Flag_1EMR = SET;
+        Get_EMRGY_PKT(); 
+        Flag_1EMR = RESET
+          ;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_SMS;
+      }
+      
       /***********************SELECT PROTOCOL *******************************/ 
       if(Ptr = strstr((char*)GPRS_MsgBuffer,"PROTO "))
       {
@@ -2569,7 +2666,7 @@ void Read_SMS(void)
               Reboot_timer  = 30;
             }
             break;
-          
+            
           case UK :
             {Flag_OK = SET; Protocol = UK;                // DIMTS 
             Ptr += 2;
@@ -3892,7 +3989,7 @@ void Read_SMS(void)
         goto END_MSG;
       } 
       
-             else 
+      else 
       {
         if(Ptr = strstr((char*)GPRS_MsgBuffer,"IP1-"))
         {
@@ -5065,6 +5162,7 @@ void Read_SMS(void)
         sprintf(CC_Source,"%s", GPRSData.Mobile_No);
       }
       Flag_Proto_CMD = SET;
+      memset(CC_Source_TER, 0, sizeof(CC_Source_TER));
       sprintf(CC_Source_TER,"%s",CC_Source);
     }
     
@@ -5154,44 +5252,44 @@ void Send_SMS(uint8_t Subject,FlagStatus GSM_STATUS)
     
     
     
-//    if(strlen(Temp_Buffer) < 150)
-//    {
-//      memset(GPRS_Buffer,0,50);GPRS_Count = 0;
-//      Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
-//      Serial_SendData_GPRS(0x22);                                                // INSERT '"'
-//      Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
-//      Serial_SendData_GPRS('9');
-//      Serial_SendData_GPRS('1');
-//      
-//      //       if(Subject == DFU)Serial_PutData_GPRS(DFU_Mob,strlen(DFU_Mob));                         // SEND DFU NUMBER  (DFU SUNJECT)
-//      //       else if(Subject == EMG)Serial_PutData_GPRS(&Vehicle.Master_No[0][0],strlen(&Vehicle.Master_No[0][0])); 
-//      //       else if(Subject == HLTH_ACTV)Serial_PutData_GPRS(Reply_No,strlen(Reply_No));
-//      //       else Serial_PutData_GPRS(GPRSData.Mobile_No,strlen(GPRSData.Mobile_No));                           // SEND MOBILE NUMBER 
-//      Serial_PutData_GPRS(Temp_Buffer,strlen(Temp_Buffer));
-//      Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13);                       // INSERT '"' & LF
-//    }
-//    else
-//    {
-////     Msg_Len = strlen(Temp_Buffer);
-////     No_Of_Chunks = (Msg_Len % 150 == 0) ? Msg_Len/150 : ((Msg_Len/150)+1);
-////     
-////     Modem_PutString("AT+CMEE=2");
-////     WAIT_MODEM_RESP(5);
-////     
-////     Modem_PutString("AT+CMGF=0");
-////     WAIT_MODEM_RESP(5);
-////     
-////     Modem_PutString("AT+CMMS=2");
-////     WAIT_MODEM_RESP(5);
-////     
-////     while(Chunk_Count < No_Of_Chunks)
-////     {
-////       memset(SMS_Buffer, 0, sizeof(SMS_Buffer));
-////       strncpy(SMS_Buffer, Temp_Buffer+(150 * Chunk_Count), 150);
-////       
-////       
-////     }
-//    }
+    //    if(strlen(Temp_Buffer) < 150)
+    //    {
+    //      memset(GPRS_Buffer,0,50);GPRS_Count = 0;
+    //      Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
+    //      Serial_SendData_GPRS(0x22);                                                // INSERT '"'
+    //      Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
+    //      Serial_SendData_GPRS('9');
+    //      Serial_SendData_GPRS('1');
+    //      
+    //      //       if(Subject == DFU)Serial_PutData_GPRS(DFU_Mob,strlen(DFU_Mob));                         // SEND DFU NUMBER  (DFU SUNJECT)
+    //      //       else if(Subject == EMG)Serial_PutData_GPRS(&Vehicle.Master_No[0][0],strlen(&Vehicle.Master_No[0][0])); 
+    //      //       else if(Subject == HLTH_ACTV)Serial_PutData_GPRS(Reply_No,strlen(Reply_No));
+    //      //       else Serial_PutData_GPRS(GPRSData.Mobile_No,strlen(GPRSData.Mobile_No));                           // SEND MOBILE NUMBER 
+    //      Serial_PutData_GPRS(Temp_Buffer,strlen(Temp_Buffer));
+    //      Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13);                       // INSERT '"' & LF
+    //    }
+    //    else
+    //    {
+    ////     Msg_Len = strlen(Temp_Buffer);
+    ////     No_Of_Chunks = (Msg_Len % 150 == 0) ? Msg_Len/150 : ((Msg_Len/150)+1);
+    ////     
+    ////     Modem_PutString("AT+CMEE=2");
+    ////     WAIT_MODEM_RESP(5);
+    ////     
+    ////     Modem_PutString("AT+CMGF=0");
+    ////     WAIT_MODEM_RESP(5);
+    ////     
+    ////     Modem_PutString("AT+CMMS=2");
+    ////     WAIT_MODEM_RESP(5);
+    ////     
+    ////     while(Chunk_Count < No_Of_Chunks)
+    ////     {
+    ////       memset(SMS_Buffer, 0, sizeof(SMS_Buffer));
+    ////       strncpy(SMS_Buffer, Temp_Buffer+(150 * Chunk_Count), 150);
+    ////       
+    ////       
+    ////     }
+    //    }
   }
   
   
@@ -5215,7 +5313,7 @@ void Send_SMS(uint8_t Subject,FlagStatus GSM_STATUS)
   case MBR           :sprintf((char*)GPRS_SendBuffer,"VRN-%s Main Battery Remove ",Vehicle.VRN);break;
   case RNC           :sprintf((char*)GPRS_SendBuffer,"VRN-%s Main Battery Reconnect ",Vehicle.VRN);break;
   case DT            :sprintf((char*)GPRS_SendBuffer,"VRN-%s Device Tamper ",Vehicle.VRN);break;
-       case SMSINFO    : sprintf((char*)GPRS_SendBuffer,"SETEMGSMSINFO,EMG_NO,0,CHASSISNO,xxxxxxxxxx,VEHICLENO,%s,SMS_FALLBACK,0",Vehicle.VRN);break;
+  case SMSINFO    : sprintf((char*)GPRS_SendBuffer,"SETEMGSMSINFO,EMG_NO,0,CHASSISNO,xxxxxxxxxx,VEHICLENO,%s,SMS_FALLBACK,0",Vehicle.VRN);break;
   case GPSDATA       :sprintf((char*)GPRS_SendBuffer,"#");                   // START OF STRING #
   strcat((char*)GPRS_SendBuffer,(char*)GPRSData.IMEI_No);// ADD IMEI NUMBER 
   if(Flag_IRNSSFix == SET)                                             
@@ -5337,7 +5435,7 @@ void Send_SMS(uint8_t Subject,FlagStatus GSM_STATUS)
   case NIC_PC   : sprintf(Temp_Buffer,"NIC");  break;
   case BSNL_MH : sprintf(Temp_Buffer,"BSNL_MH"); break;
   case UK_PC : sprintf(Temp_Buffer,"AMD3"); break;
-     case UK : strcat(GPRS_MsgBuffer,"UK"); break;
+  case UK : strcat(GPRS_MsgBuffer,"UK"); break;
   default : break;
   }
   sprintf(GPRS_SendBuffer,"PROT:TCP %s\nAPN:%s\nP:%d,S:%d,T:%d\nPRI:%s:%hu\nSEC:%s:%hu\nTRI:%s:%hu\nFOTA:%d.%d.%d.%d\\%s\nOK",Temp_Buffer,GPRSData.SET_APN,Flag_MAINServer,Flag_EMRServer,Flag_TERServer,&SRVR_IP[MAIN][0],SRVR_Port[MAIN],&SRVR_IP[EMR][0],SRVR_Port[EMR],&SRVR_IP[TER][0],SRVR_Port[TER],DFU_HTTP.IP[0],DFU_HTTP.IP[1],DFU_HTTP.IP[2],DFU_HTTP.IP[3],&DFU_HTTP.PATH[0]);                         
@@ -5368,7 +5466,7 @@ void Send_SMS(uint8_t Subject,FlagStatus GSM_STATUS)
     case NIC_PC   : strcat(GPRS_MsgBuffer,"NIC");  break;
     case BSNL_MH  : strcat(GPRS_MsgBuffer,"BSNL_MH"); break;
     case UK_PC : strcat(GPRS_MsgBuffer,"AMD3"); break;
-       case UK : strcat(GPRS_MsgBuffer,"UK"); break;
+    case UK : strcat(GPRS_MsgBuffer,"UK"); break;
     default : break;
     }
     
@@ -5568,7 +5666,7 @@ void Send_SMS(uint8_t Subject,FlagStatus GSM_STATUS)
   ftoa(Vehicle.AIN2,Temp_Buffer,2,1);strcat(Temp_Buffer,"V\n");
   strcat(GPRS_MsgBuffer,Temp_Buffer);
   
- 
+  
   memset(Temp_Buffer,0,30);
   sprintf(Temp_Buffer,"ODO:%d.%d,X:%d,Y:%d,E:%d",KM,MTR/100,ACTUAL_RX,ACTUAL_PY,Flag_Emrgcy);
   
@@ -5634,7 +5732,7 @@ void Send_SMS(uint8_t Subject,FlagStatus GSM_STATUS)
   break;    
   
   case HLTH_ACTV   :  memset(GPRS_SendBuffer,0,100);
- // Send_ACTV_HCHK_Resp();
+  // Send_ACTV_HCHK_Resp();
   // strcat(GPRS_SendBuffer,"\nOK"); //tbd gg
   strcpy(GPRS_SendBuffer,RESP_BUFFER);
   break; 
@@ -5685,320 +5783,320 @@ void Send_SMS(uint8_t Subject,FlagStatus GSM_STATUS)
     
     
     
-//    if(strlen(GPRS_SendBuffer)>140)
-//    {
-//      //send data in 2 chunks
-//      char smsbuff[160]={0};
-//      memcpy(&smsbuff,&GPRS_SendBuffer[0],140);
-//      Serial_PutString_GPRS(smsbuff);
-//      mSec_Delay(100);
-//      Serial_SendData_GPRS(26); /* CMGS: Ctrl-Z only, without extra CR/LF */ 
-//      mSec_Delay(1000); 
-//      
-//      
-//      UpLoad_Time = 30;Ptr = NULL;Flag_Error = RESET; if(Protocol == HP_PC)Flag_ReadData = SET; else Flag_ReadData = RESET;                           // WAIT FOR SMS SENDING  
-//      while(Ptr == NULL && (UpLoad_Time > 0) && Flag_Error == RESET)             // WAIT TILL SMS SENT
-//      {
-//        if((Ptr = strstr((char*)GPRS_Buffer,"GS:")))
-//        {
-//          switch(SMS_ID)
-//          {
-//          case 1 : Flag_SMS_EMRN = RESET; break;
-//          case 2 : Flag_SMS_EMRF = RESET; break;
-//          case 3 : Flag_SMS_OVS = RESET; break;
-//          case 4 : Flag_SMS_TL = RESET; break;
-//          case 5 : Flag_SMS_GE = RESET; break; 
-//          case 6 : Flag_SMS_GX = RESET; break;
-//          case 7 : Flag_SMS_MBR = RESET; break;
-//          case 8 : Flag_SMS_RNC = RESET; break;
-//          case 9 : Flag_SMS_DT = RESET; break;
-//          default :break;
-//          }
-//          UpLoad_Time = 0;
-//          
-//          
-//          break;
-//        }
-//        else if((Ptr = strstr((char*)GPRS_Buffer,"CMS")))
-//        {
-//          UpLoad_Time=0; 
-//          
-//          break;
-//        }
-//        else if((Ptr = strstr((char*)GPRS_Buffer,"\r+ ")))
-//        {
-//          UpLoad_Time=0; 
-//          break;
-//        }
-//        else if((Ptr = strstr((char*)GPRS_Buffer,"\r+: ")))
-//        {
-//          UpLoad_Time=0; 
-//          break;
-//        }
-//        else if((Ptr = strstr((char*)GPRS_Buffer,"sms error")))
-//        {
-//          UpLoad_Time=0; 
-//          break;
-//        }
-//        if(Flag_Second == SET)
-//        {
-//          Flag_Second = RESET;
-//          UpLoad_Time--;
-//          IWDG_ReloadCounter();
-//          if(GNSS_Time <= 1 )
-//          {
-//            GNSS_Time = GNSS_INTERVAL;
-//            if(Flag_IRNSSFix){
-//              Get_Location();
-//            }
-//          };
-//          
-//          if(Flag_SerialConfig == SET)
-//          {
-//            Check_Config();
-//            Flag_SerialConfig = RESET;
-//          }
-//          
-//        };
-//        
-//      }  
-//      Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
-//      Serial_SendData_GPRS(0x22);                                                // INSERT '"'
-//      Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
-//      Serial_SendData_GPRS('9');
-//      Serial_SendData_GPRS('1');
-//      
-//      // SEND MOBILE NUMBER 
-//      Serial_PutData_GPRS(smsbuffer,strlen(smsbuffer));
-//      Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13); 
-//      memcpy(&smsbuff[0],&GPRS_SendBuffer[140],140);
-//      mSec_Delay(100);
-//      Serial_PutString_GPRS(smsbuff);
-//      mSec_Delay(100);
-//      Serial_SendData_GPRS(26); /* CMGS: Ctrl-Z only, without extra CR/LF */ 
-//      mSec_Delay(1000); 
-//    }
+    //    if(strlen(GPRS_SendBuffer)>140)
+    //    {
+    //      //send data in 2 chunks
+    //      char smsbuff[160]={0};
+    //      memcpy(&smsbuff,&GPRS_SendBuffer[0],140);
+    //      Serial_PutString_GPRS(smsbuff);
+    //      mSec_Delay(100);
+    //      Serial_SendData_GPRS(26); /* CMGS: Ctrl-Z only, without extra CR/LF */ 
+    //      mSec_Delay(1000); 
+    //      
+    //      
+    //      UpLoad_Time = 30;Ptr = NULL;Flag_Error = RESET; if(Protocol == HP_PC)Flag_ReadData = SET; else Flag_ReadData = RESET;                           // WAIT FOR SMS SENDING  
+    //      while(Ptr == NULL && (UpLoad_Time > 0) && Flag_Error == RESET)             // WAIT TILL SMS SENT
+    //      {
+    //        if((Ptr = strstr((char*)GPRS_Buffer,"GS:")))
+    //        {
+    //          switch(SMS_ID)
+    //          {
+    //          case 1 : Flag_SMS_EMRN = RESET; break;
+    //          case 2 : Flag_SMS_EMRF = RESET; break;
+    //          case 3 : Flag_SMS_OVS = RESET; break;
+    //          case 4 : Flag_SMS_TL = RESET; break;
+    //          case 5 : Flag_SMS_GE = RESET; break; 
+    //          case 6 : Flag_SMS_GX = RESET; break;
+    //          case 7 : Flag_SMS_MBR = RESET; break;
+    //          case 8 : Flag_SMS_RNC = RESET; break;
+    //          case 9 : Flag_SMS_DT = RESET; break;
+    //          default :break;
+    //          }
+    //          UpLoad_Time = 0;
+    //          
+    //          
+    //          break;
+    //        }
+    //        else if((Ptr = strstr((char*)GPRS_Buffer,"CMS")))
+    //        {
+    //          UpLoad_Time=0; 
+    //          
+    //          break;
+    //        }
+    //        else if((Ptr = strstr((char*)GPRS_Buffer,"\r+ ")))
+    //        {
+    //          UpLoad_Time=0; 
+    //          break;
+    //        }
+    //        else if((Ptr = strstr((char*)GPRS_Buffer,"\r+: ")))
+    //        {
+    //          UpLoad_Time=0; 
+    //          break;
+    //        }
+    //        else if((Ptr = strstr((char*)GPRS_Buffer,"sms error")))
+    //        {
+    //          UpLoad_Time=0; 
+    //          break;
+    //        }
+    //        if(Flag_Second == SET)
+    //        {
+    //          Flag_Second = RESET;
+    //          UpLoad_Time--;
+    //          IWDG_ReloadCounter();
+    //          if(GNSS_Time <= 1 )
+    //          {
+    //            GNSS_Time = GNSS_INTERVAL;
+    //            if(Flag_IRNSSFix){
+    //              Get_Location();
+    //            }
+    //          };
+    //          
+    //          if(Flag_SerialConfig == SET)
+    //          {
+    //            Check_Config();
+    //            Flag_SerialConfig = RESET;
+    //          }
+    //          
+    //        };
+    //        
+    //      }  
+    //      Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
+    //      Serial_SendData_GPRS(0x22);                                                // INSERT '"'
+    //      Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
+    //      Serial_SendData_GPRS('9');
+    //      Serial_SendData_GPRS('1');
+    //      
+    //      // SEND MOBILE NUMBER 
+    //      Serial_PutData_GPRS(smsbuffer,strlen(smsbuffer));
+    //      Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13); 
+    //      memcpy(&smsbuff[0],&GPRS_SendBuffer[140],140);
+    //      mSec_Delay(100);
+    //      Serial_PutString_GPRS(smsbuff);
+    //      mSec_Delay(100);
+    //      Serial_SendData_GPRS(26); /* CMGS: Ctrl-Z only, without extra CR/LF */ 
+    //      mSec_Delay(1000); 
+    //    }
     Msg_Len = strlen(GPRS_SendBuffer);
-//    if(Msg_Len > 150)
-//    {
-//     No_Of_Chunks = (Msg_Len % 150 == 0) ? Msg_Len/150 : ((Msg_Len/150)+1);
-//     Chunk_Count = 0;  
-//     
-//     Modem_PutString("AT+CMEE=2");
-//     WAIT_MODEM_RESP(5);
-//     
-//     Modem_PutString("AT+CMGF=0");
-//     WAIT_MODEM_RESP(5);
-//     
-//     Modem_PutString("AT+CMMS=2");
-//     WAIT_MODEM_RESP(5);
-//     
-//     while(Chunk_Count < No_Of_Chunks)
-//     {
-//       memset(SMS_Buffer, 0, sizeof(SMS_Buffer));
-//       strncpy(SMS_Buffer, GPRS_SendBuffer+(150 * Chunk_Count), 150);
-//       
-//       
-//       memset(GPRS_Buffer,0,50);GPRS_Count = 0;
-//       Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
-//       Serial_SendData_GPRS(0x22);                                                // INSERT '"'
-//       Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
-//       Serial_SendData_GPRS('9');
-//       Serial_SendData_GPRS('1');
-//       Serial_PutData_GPRS(Temp_Buffer,strlen(Temp_Buffer));
-//       Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13); 
-//       
-//       mSec_Delay(1000);
-//       Serial_PutString_GPRS(SMS_Buffer);
-//       mSec_Delay(100);
-//       Serial_SendData_GPRS(26);
-//       mSec_Delay(1000);
-//       
-//       Chunk_Count++;
-//     }
-//     Modem_PutString("AT+CMEE=0");
-//     WAIT_MODEM_RESP(5); 
-//     
-//     Modem_PutString("AT+CMGF=1");
-//     WAIT_MODEM_RESP(5);
-//     
-//     
-//    }
-//    if(Msg_Len > 150)
-//    {
-//     const char *Ext = "^{}\\[~]|";
-//     const unsigned char Ext_Code[] = {0x14,0x28,0x29,0x2F,0x3C,0x3D,0x3E,0x40};
-//     const char *p, *e;
-//     unsigned char UD[140], Code[2], c, n, i, b, Used, Bytes, Total, Part;
-//     unsigned int Bit;
-//     char Hex[24];
-//     static unsigned char Ref = 0;
-//
-//     /* count the parts (153 characters each) */
-//     Total = 1; Used = 0;
-//     for(p = (const char *)GPRS_SendBuffer; *p; p++)
-//     {
-//       n = strchr(Ext, *p) ? 2 : 1;
-//       if(Used + n > 153) { Total++; Used = 0; }
-//       Used += n;
-//     }
-//     Ref++;
-//
-//     Modem_PutString("AT+CMEE=2");
-//     WAIT_MODEM_RESP(5);
-//     Modem_PutString("AT+CMGF=0");
-//     WAIT_MODEM_RESP(5);
-//     Modem_PutString("AT+CMMS=2");
-//     WAIT_MODEM_RESP(5);
-//
-//     p = (const char *)GPRS_SendBuffer;
-//     for(Part = 1; Part <= Total; Part++)
-//     {
-//       /* header that joins the parts */
-//       memset(UD, 0, sizeof(UD));
-//       UD[0] = 0x05; UD[1] = 0x00; UD[2] = 0x03;
-//       UD[3] = Ref;  UD[4] = Total; UD[5] = Part;
-//       Bit = 49; Used = 0;
-//
-//       /* GSM 7-bit encoding */
-//       while(*p)
-//       {
-//         c = (unsigned char)*p;
-//         n = 1;
-//         e = strchr(Ext, c);
-//         if(e)                          { Code[0] = 0x1B; Code[1] = Ext_Code[e - Ext]; n = 2; }
-//         else if(c == '@')              Code[0] = 0x00;
-//         else if(c == '$')              Code[0] = 0x02;
-//         else if(c == '_')              Code[0] = 0x11;
-//         else if(c == '\r' || c == '\n') Code[0] = c;
-//         else if(c < 32 || c > 126 || c == '`') Code[0] = '?';
-//         else                           Code[0] = c;
-//
-//         if(Used + n > 153) break;
-//
-//         for(i = 0; i < n; i++)
-//           for(b = 0; b < 7; b++, Bit++)
-//             if(Code[i] & (1 << b)) UD[Bit / 8] |= (unsigned char)(1 << (Bit % 8));
-//
-//         Used += n;
-//         p++;
-//       }
-//       Bytes = (unsigned char)((Bit + 7) / 8);
-//
-//       /* send length */
-//       memset(GPRS_Buffer,0,50);GPRS_Count = 0;
-//       sprintf(Hex, "AT+CMGS=%u", (unsigned)(14 + Bytes));
-//       Serial_PutString_GPRS(Hex);
-//       Serial_SendData_GPRS(13);
-//       mSec_Delay(1000);
-//
-//       /* send PDU header and number */
-//       Serial_PutString_GPRS("0051000C9119");
-//       for(i = 0; i < 10; i += 2)
-//       {
-//         Serial_SendData_GPRS(Temp_Buffer[i+1]);
-//         Serial_SendData_GPRS(Temp_Buffer[i]);
-//       }
-//       sprintf(Hex, "0000AA%02X", (unsigned)(7 + Used));
-//       Serial_PutString_GPRS(Hex);
-//
-//       /* send message data */
-//       for(i = 0; i < Bytes; i++)
-//       {
-//         sprintf(Hex, "%02X", UD[i]);
-//         Serial_PutString_GPRS(Hex);
-//       }
-//
-//       mSec_Delay(100);
-//       Serial_SendData_GPRS(26);
-//       mSec_Delay(5000);
-//     }
-//
-//     Modem_PutString("AT+CMEE=0");
-//     WAIT_MODEM_RESP(5);
-//     Modem_PutString("AT+CMMS=0");
-//     WAIT_MODEM_RESP(5);
-//     
-//     Modem_PutString("AT+CMGF=1");
-//     WAIT_MODEM_RESP(5);
-//    }
-//   
+    //    if(Msg_Len > 150)
+    //    {
+    //     No_Of_Chunks = (Msg_Len % 150 == 0) ? Msg_Len/150 : ((Msg_Len/150)+1);
+    //     Chunk_Count = 0;  
+    //     
+    //     Modem_PutString("AT+CMEE=2");
+    //     WAIT_MODEM_RESP(5);
+    //     
+    //     Modem_PutString("AT+CMGF=0");
+    //     WAIT_MODEM_RESP(5);
+    //     
+    //     Modem_PutString("AT+CMMS=2");
+    //     WAIT_MODEM_RESP(5);
+    //     
+    //     while(Chunk_Count < No_Of_Chunks)
+    //     {
+    //       memset(SMS_Buffer, 0, sizeof(SMS_Buffer));
+    //       strncpy(SMS_Buffer, GPRS_SendBuffer+(150 * Chunk_Count), 150);
+    //       
+    //       
+    //       memset(GPRS_Buffer,0,50);GPRS_Count = 0;
+    //       Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
+    //       Serial_SendData_GPRS(0x22);                                                // INSERT '"'
+    //       Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
+    //       Serial_SendData_GPRS('9');
+    //       Serial_SendData_GPRS('1');
+    //       Serial_PutData_GPRS(Temp_Buffer,strlen(Temp_Buffer));
+    //       Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13); 
+    //       
+    //       mSec_Delay(1000);
+    //       Serial_PutString_GPRS(SMS_Buffer);
+    //       mSec_Delay(100);
+    //       Serial_SendData_GPRS(26);
+    //       mSec_Delay(1000);
+    //       
+    //       Chunk_Count++;
+    //     }
+    //     Modem_PutString("AT+CMEE=0");
+    //     WAIT_MODEM_RESP(5); 
+    //     
+    //     Modem_PutString("AT+CMGF=1");
+    //     WAIT_MODEM_RESP(5);
+    //     
+    //     
+    //    }
+    //    if(Msg_Len > 150)
+    //    {
+    //     const char *Ext = "^{}\\[~]|";
+    //     const unsigned char Ext_Code[] = {0x14,0x28,0x29,0x2F,0x3C,0x3D,0x3E,0x40};
+    //     const char *p, *e;
+    //     unsigned char UD[140], Code[2], c, n, i, b, Used, Bytes, Total, Part;
+    //     unsigned int Bit;
+    //     char Hex[24];
+    //     static unsigned char Ref = 0;
+    //
+    //     /* count the parts (153 characters each) */
+    //     Total = 1; Used = 0;
+    //     for(p = (const char *)GPRS_SendBuffer; *p; p++)
+    //     {
+    //       n = strchr(Ext, *p) ? 2 : 1;
+    //       if(Used + n > 153) { Total++; Used = 0; }
+    //       Used += n;
+    //     }
+    //     Ref++;
+    //
+    //     Modem_PutString("AT+CMEE=2");
+    //     WAIT_MODEM_RESP(5);
+    //     Modem_PutString("AT+CMGF=0");
+    //     WAIT_MODEM_RESP(5);
+    //     Modem_PutString("AT+CMMS=2");
+    //     WAIT_MODEM_RESP(5);
+    //
+    //     p = (const char *)GPRS_SendBuffer;
+    //     for(Part = 1; Part <= Total; Part++)
+    //     {
+    //       /* header that joins the parts */
+    //       memset(UD, 0, sizeof(UD));
+    //       UD[0] = 0x05; UD[1] = 0x00; UD[2] = 0x03;
+    //       UD[3] = Ref;  UD[4] = Total; UD[5] = Part;
+    //       Bit = 49; Used = 0;
+    //
+    //       /* GSM 7-bit encoding */
+    //       while(*p)
+    //       {
+    //         c = (unsigned char)*p;
+    //         n = 1;
+    //         e = strchr(Ext, c);
+    //         if(e)                          { Code[0] = 0x1B; Code[1] = Ext_Code[e - Ext]; n = 2; }
+    //         else if(c == '@')              Code[0] = 0x00;
+    //         else if(c == '$')              Code[0] = 0x02;
+    //         else if(c == '_')              Code[0] = 0x11;
+    //         else if(c == '\r' || c == '\n') Code[0] = c;
+    //         else if(c < 32 || c > 126 || c == '`') Code[0] = '?';
+    //         else                           Code[0] = c;
+    //
+    //         if(Used + n > 153) break;
+    //
+    //         for(i = 0; i < n; i++)
+    //           for(b = 0; b < 7; b++, Bit++)
+    //             if(Code[i] & (1 << b)) UD[Bit / 8] |= (unsigned char)(1 << (Bit % 8));
+    //
+    //         Used += n;
+    //         p++;
+    //       }
+    //       Bytes = (unsigned char)((Bit + 7) / 8);
+    //
+    //       /* send length */
+    //       memset(GPRS_Buffer,0,50);GPRS_Count = 0;
+    //       sprintf(Hex, "AT+CMGS=%u", (unsigned)(14 + Bytes));
+    //       Serial_PutString_GPRS(Hex);
+    //       Serial_SendData_GPRS(13);
+    //       mSec_Delay(1000);
+    //
+    //       /* send PDU header and number */
+    //       Serial_PutString_GPRS("0051000C9119");
+    //       for(i = 0; i < 10; i += 2)
+    //       {
+    //         Serial_SendData_GPRS(Temp_Buffer[i+1]);
+    //         Serial_SendData_GPRS(Temp_Buffer[i]);
+    //       }
+    //       sprintf(Hex, "0000AA%02X", (unsigned)(7 + Used));
+    //       Serial_PutString_GPRS(Hex);
+    //
+    //       /* send message data */
+    //       for(i = 0; i < Bytes; i++)
+    //       {
+    //         sprintf(Hex, "%02X", UD[i]);
+    //         Serial_PutString_GPRS(Hex);
+    //       }
+    //
+    //       mSec_Delay(100);
+    //       Serial_SendData_GPRS(26);
+    //       mSec_Delay(5000);
+    //     }
+    //
+    //     Modem_PutString("AT+CMEE=0");
+    //     WAIT_MODEM_RESP(5);
+    //     Modem_PutString("AT+CMMS=0");
+    //     WAIT_MODEM_RESP(5);
+    //     
+    //     Modem_PutString("AT+CMGF=1");
+    //     WAIT_MODEM_RESP(5);
+    //    }
+    //   
     
     if(Msg_Len > 150)
     {
-     static char PDU_Buf[320];
-     static unsigned char Ref = 0;
-     unsigned char Total = 1, Part = 1;
-     unsigned int Len;
-     char Cmd[20];
-
-     Ref++;
-
-     Modem_PutString("AT+CMEE=2");
-     WAIT_MODEM_RESP(5);
-     Modem_PutString("AT+CMGF=0");
-     WAIT_MODEM_RESP(5);
-     Modem_PutString("AT+CMMS=2");
-     WAIT_MODEM_RESP(5);
-
-     do
-     {
-       IWDG_ReloadCounter();
-       Len = SMS_Encode_PDU((const char *)GPRS_SendBuffer, (const char *)GPRSData.Mobile_No,
-                            Ref, Part, &Total, PDU_Buf);
-
-       memset(GPRS_Buffer,0,50);GPRS_Count = 0;
-       sprintf(Cmd, "AT+CMGS=%u", Len);
-       Serial_PutString_GPRS(Cmd);
-       Serial_SendData_GPRS(13);
-       mSec_Delay(1000);                  /* wait for > */
-
-       Serial_PutString_GPRS(PDU_Buf);
-       mSec_Delay(100);
-       Serial_SendData_GPRS(26);
-       mSec_Delay(5000);                  /* time to send */
-
-       Part++;
-     } while(Part <= Total);
-//     Part = 1;
-//     do
-//     {
-//       IWDG_ReloadCounter();
-//       Len = SMS_Encode_PDU((const char *)GPRS_SendBuffer, (const char *)Temp_Buffer,
-//                            Ref, Part, &Total, PDU_Buf);
-//       if(Len == 0) break;                         /* invalid number */
-//       memset(GPRS_Buffer, 0, sizeof(GPRS_Buffer));
-//       sprintf(Cmd, "AT+CMGS=%u", Len);
-//       Serial_PutString_GPRS(Cmd);
-//       Serial_SendData_GPRS(13);
-//       mSec_Delay(750);
-//       Serial_PutString_GPRS(PDU_Buf);
-//       Serial_SendData_GPRS(26);                   /* Ctrl+Z */
-//       
-//       mSec_Delay(750);
-//       Part++;
-//     } while(Part <= Total);
-     
-     
-     Modem_PutString("AT+CMMS=0");
-     WAIT_MODEM_RESP(5);
-     
-     Modem_PutString("AT+CMGF=1");
-     WAIT_MODEM_RESP(5);
+      static char PDU_Buf[320];
+      static unsigned char Ref = 0;
+      unsigned char Total = 1, Part = 1;
+      unsigned int Len;
+      char Cmd[20];
+      
+      Ref++;
+      
+      Modem_PutString("AT+CMEE=2");
+      WAIT_MODEM_RESP(5);
+      Modem_PutString("AT+CMGF=0");
+      WAIT_MODEM_RESP(5);
+      Modem_PutString("AT+CMMS=2");
+      WAIT_MODEM_RESP(5);
+      
+      do
+      {
+        IWDG_ReloadCounter();
+        Len = SMS_Encode_PDU((const char *)GPRS_SendBuffer, (const char *)GPRSData.Mobile_No,
+                             Ref, Part, &Total, PDU_Buf);
+        
+        memset(GPRS_Buffer,0,50);GPRS_Count = 0;
+        sprintf(Cmd, "AT+CMGS=%u", Len);
+        Serial_PutString_GPRS(Cmd);
+        Serial_SendData_GPRS(13);
+        mSec_Delay(1000);                  /* wait for > */
+        
+        Serial_PutString_GPRS(PDU_Buf);
+        mSec_Delay(100);
+        Serial_SendData_GPRS(26);
+        mSec_Delay(5000);                  /* time to send */
+        
+        Part++;
+      } while(Part <= Total);
+      //     Part = 1;
+      //     do
+      //     {
+      //       IWDG_ReloadCounter();
+      //       Len = SMS_Encode_PDU((const char *)GPRS_SendBuffer, (const char *)Temp_Buffer,
+      //                            Ref, Part, &Total, PDU_Buf);
+      //       if(Len == 0) break;                         /* invalid number */
+      //       memset(GPRS_Buffer, 0, sizeof(GPRS_Buffer));
+      //       sprintf(Cmd, "AT+CMGS=%u", Len);
+      //       Serial_PutString_GPRS(Cmd);
+      //       Serial_SendData_GPRS(13);
+      //       mSec_Delay(750);
+      //       Serial_PutString_GPRS(PDU_Buf);
+      //       Serial_SendData_GPRS(26);                   /* Ctrl+Z */
+      //       
+      //       mSec_Delay(750);
+      //       Part++;
+      //     } while(Part <= Total);
+      
+      
+      Modem_PutString("AT+CMMS=0");
+      WAIT_MODEM_RESP(5);
+      
+      Modem_PutString("AT+CMGF=1");
+      WAIT_MODEM_RESP(5);
     }
     else 
     {
       memset(GPRS_Buffer,0,50);GPRS_Count = 0;
-       Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
-       Serial_SendData_GPRS(0x22);                                                // INSERT '"'
-       Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
-       Serial_SendData_GPRS('9');
-       Serial_SendData_GPRS('1');
-       Serial_PutData_GPRS(Temp_Buffer,strlen(Temp_Buffer));
-       Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13); 
-       
-       mSec_Delay(1000);
-       
+      Serial_PutString_GPRS("AT+CMGS=");                                         // SEND COMMAND TO START SMS
+      Serial_SendData_GPRS(0x22);                                                // INSERT '"'
+      Serial_SendData_GPRS('+');                                                 // FOR ALL MOBILE SMS ROAMING
+      Serial_SendData_GPRS('9');
+      Serial_SendData_GPRS('1');
+      Serial_PutData_GPRS(Temp_Buffer,strlen(Temp_Buffer));
+      Serial_SendData_GPRS(0x22);Serial_SendData_GPRS(13); 
+      
+      mSec_Delay(1000);
+      
       Serial_PutString_GPRS(GPRS_SendBuffer);
       mSec_Delay(100);
       Serial_SendData_GPRS(26); /* CMGS: Ctrl-Z only, without extra CR/LF */ 
@@ -6972,7 +7070,7 @@ void Gen_PKT(void)
     case 7  : Flag_IgnOn        = SET; break;
     case 8  : Flag_IgnOff       = SET; break;
     case 9  : Flag_BoxTemper    = SET; break;
-    case 10 : Flag_EA           = SET; break; 
+    case 10 : Flag_EA           = SET; break;
     case 11 : Flag_EA_OFF       = SET; break;
     case 12 : Flag_OTACFG       = SET; break;
     case 13 : Flag_HB           = SET; break;
@@ -7312,9 +7410,9 @@ void Check_Config(void)
   SPtr = NULL; 
   
   memset(loc_buffer,0,50);
-    memset(GPRS_SendBuffer,0,50);
-
- 
+  memset(GPRS_SendBuffer,0,50);
+  
+  
   
   
   if(Flag_NewConf == SET && Protocol == BSNL_MH)
@@ -7325,6 +7423,8 @@ void Check_Config(void)
       
       if(strstr((char*)Config_Buffer,"SET:"))
       {
+        
+        
         if(Ptr = strstr((char*)Config_Buffer,"IP#"))
         {
           char SV = 0;
@@ -7337,7 +7437,7 @@ void Check_Config(void)
           Flag_OK = RESET; 
           Ptr += 3;
           SPtr = Ptr;
-          for(GP_Counter = 0;GP_Counter < 51; GP_Counter++,Ptr++)                   // SERVER IP MAIN
+          for(GP_Counter = 0; GP_Counter < 51; GP_Counter++, Ptr++)                   // SERVER IP MAIN
           {
             if(*Ptr == ' '){Flag_INVALID = SET;Flag_SYNErr = RESET;break;}
             if((*Ptr == '\r') || (*Ptr == '\n') || (*Ptr == '\0'))break;
@@ -7431,7 +7531,7 @@ void Check_Config(void)
           } 
           
         }
- 
+        
         else if(Ptr = strstr((char*)Config_Buffer,"SOS#"))
         {
           Flag_SYNErr   = RESET;
@@ -7660,6 +7760,7 @@ void Check_Config(void)
         else if(strstr((char*)Config_Buffer,"OSL#")) sprintf(GP_Buffer,",GET:OSL,%d", Speed_Limit);
         else if(strstr((char*)Config_Buffer,"PGF#")) sprintf(GP_Buffer,",GET:PFG,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f",GF[0].LAT[0],GF[0].LON[0],GF[0].LAT[1],GF[0].LON[1],GF[0].LAT[2],GF[0].LON[2],GF[0].LAT[3],GF[0].LON[3]);
       }
+      
       else if(strstr((char*)Config_Buffer,"CLR:"))
       {
         Flag_OK = SET; // write to Flash
@@ -7681,6 +7782,7 @@ void Check_Config(void)
         else if(strstr((char*)Config_Buffer,"OSL#")) { sprintf(GP_Buffer,",CLR:OSL,%d", Speed_Limit); Speed_Limit = 80; }
         else if(strstr((char*)Config_Buffer,"PGF#")) { sprintf(GP_Buffer,",CLR:PFG,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f",GF[0].LAT[0],GF[0].LON[0],GF[0].LAT[1],GF[0].LON[1],GF[0].LAT[2],GF[0].LON[2],GF[0].LAT[3],GF[0].LON[3]); GF[0].LAT[0] = GF[0].LON[0] = GF[0].LAT[1] = GF[0].LON[1] = GF[0].LAT[2] = GF[0].LON[2] = GF[0].LAT[3] = GF[0].LON[3] =  0;}
       }
+      
       else if(strstr((char*)Config_Buffer,"IMON#"))
       {
         Flag_SetIMOB=SET;//OP1_START;
@@ -7689,6 +7791,7 @@ void Check_Config(void)
         Flag_INVALID = RESET;   
         sprintf(GP_Buffer,",IMON,ON");   
       }
+      
       else if(strstr((char*)Config_Buffer,"IMOFF#"))
       {
         OP1_STOP;
@@ -7697,6 +7800,7 @@ void Check_Config(void)
         Flag_INVALID = RESET;
         sprintf(GP_Buffer,",IMOFF,OFF");
       }
+     
       else if(strstr((char*)Config_Buffer,"RST#"))
       {
         Flag_INVALID = RESET;
@@ -8125,6 +8229,10 @@ void Check_Config(void)
         
         goto END_FUNC;
       }
+      
+      
+      
+      
       /*********************** SET SECONDARY SERVER ***********************************/
       else if((Ptr = strstr((char *)Config_Buffer, "CIP1,")) != NULL)
       {
@@ -8343,6 +8451,90 @@ void Check_Config(void)
       
     }
     
+    
+    /***********************SELECT FORECED BL ALERT *******************************/ 
+      if(Ptr = strstr((char*)Config_Buffer,"ALBL"))
+      {
+        Flag_OK = SET;
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_BattLo_Alert = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_FUNC;
+      }
+      else   if(Ptr = strstr((char*)Config_Buffer,"ALBH"))
+      {
+            Flag_OK = SET;
+ 
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_IBVChg = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_FUNC;
+      }
+      else  if(Ptr = strstr((char*)Config_Buffer,"ALHA"))
+      {
+                Flag_OK = SET;
+ 
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_HA = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_FUNC;
+      }
+      else  if(Ptr = strstr((char*)Config_Buffer,"ALHB"))
+      {
+        Flag_OK = SET;
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_HB = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_FUNC;
+      }
+      else  if(Ptr = strstr((char*)Config_Buffer,"ALRT"))
+      {
+              Flag_OK = SET;
+ 
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+        Flag_RT = SET;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_FUNC;
+      }
+      else  if(Ptr = strstr((char*)Config_Buffer,"ALSOS"))
+      {
+              Flag_OK = SET;
+ 
+        Flag_INVALID = RESET;
+        Flag_SYNErr  = RESET;
+       Flag_1EA = SET;
+        Flag_1EMR = SET;
+        Get_EMRGY_PKT(); 
+        Flag_1EMR = RESET
+          ;
+        Flag_MAIN_PKT      = SET;
+        Flag_TER_PKT       = SET;
+        ServerHit_Time     = 2;
+        TER_ServerHit_Time = TER_HitTime + 3;
+        goto END_FUNC;
+      }
+    
+    
     /***********************SELECT PROTOCOL ***************************************/ 
     if(Ptr = strstr((char*)Config_Buffer,"PROTO "))
     {
@@ -8535,10 +8727,10 @@ void Check_Config(void)
             }
           }
           break;
-       
-            case UK :
-            {
-              Flag_OK = SET; Protocol = UK;                // DIMTS 
+          
+        case UK :
+          {
+            Flag_OK = SET; Protocol = UK;                // DIMTS 
             Ptr += 2;
             if(*(Ptr) == 'U' && *(Ptr+1) == 'K')
             {
@@ -8547,8 +8739,8 @@ void Check_Config(void)
               sprintf(&Vehicle.Master_No[0][0],"N.A0000000"); 
               sprintf(&Vehicle.Master_No[2][0],"N.A0000000");
             }
-            }
-            break; 
+          }
+          break; 
           
         default       : Flag_SYNErr = SET; break;
         }   
@@ -9634,40 +9826,40 @@ void Check_Config(void)
             SRVR_IP[MAIN][GP_Counter] = *Ptr;
           }
         }
-       
-     
-       
+        
+        
+        
         // IF CHANGED CLOSE CONNECTION
         
       }
-          if(Ptr = strstr((char*)Config_Buffer,"PORT1"))
-    {
-      Ptr += 6;
-      if(atoi(Ptr) < 65536)
+      if(Ptr = strstr((char*)Config_Buffer,"PORT1"))
       {
-        SRVR_Port[MAIN] = atoi(Ptr);
-        Flag_OK = SET;
+        Ptr += 6;
+        if(atoi(Ptr) < 65536)
+        {
+          SRVR_Port[MAIN] = atoi(Ptr);
+          Flag_OK = SET;
+          
+          sprintf(GP_Buffer,"SETIP1,%s,SETPORT1,%d",SRVR_IP[MAIN],SRVR_Port[MAIN]);
+          
+          
+        }
+        else 
+        {
+          Flag_INVALID = SET;
+        }
         
-           sprintf(GP_Buffer,"SETIP1,%s,SETPORT1,%d",SRVR_IP[MAIN],SRVR_Port[MAIN]);
-       
- 
-      }
-      else 
-      {
-        Flag_INVALID = SET;
+        
+        // IF CHANGED CLOSE CONNECTION
+        Flag_TCPConnect[MAIN] = RESET;Modem_PutString("AT+QICLOSE=0"); 
+        if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
+        goto END_FUNC;
       }
       
-      
-      // IF CHANGED CLOSE CONNECTION
-      Flag_TCPConnect[MAIN] = RESET;Modem_PutString("AT+QICLOSE=0"); 
-      if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
-      goto END_FUNC;
-    }
-   
       goto END_FUNC;
     }   
     // SERVER PORT 1
-  // SERVER IP 2
+    // SERVER IP 2
     else if(Ptr = strstr((char*)Config_Buffer,"IP2"))
     {
       
@@ -9718,31 +9910,31 @@ void Check_Config(void)
         // IF CHANGED CLOSE CONNECTION
         
       }
-          if(Ptr = strstr((char*)Config_Buffer,"PORT2"))
-    {
-      Ptr += 6;
-      if(atoi(Ptr) < 65536)
+      if(Ptr = strstr((char*)Config_Buffer,"PORT2"))
       {
-        SRVR_Port[EMR] = atoi(Ptr);
-        Flag_OK = SET;
+        Ptr += 6;
+        if(atoi(Ptr) < 65536)
+        {
+          SRVR_Port[EMR] = atoi(Ptr);
+          Flag_OK = SET;
+          
+          sprintf(GP_Buffer,"SETIP2,%s,SETPORT2,%d",SRVR_IP[EMR],SRVR_Port[EMR]);
+        }
+        else 
+        {
+          Flag_INVALID = SET;
+        }
         
-         sprintf(GP_Buffer,"SETIP2,%s,SETPORT2,%d",SRVR_IP[EMR],SRVR_Port[EMR]);
-      }
-      else 
-      {
-        Flag_INVALID = SET;
+        
+        // IF CHANGED CLOSE CONNECTION
+        Flag_TCPConnect[EMR] = RESET;Modem_PutString("AT+QICLOSE=2"); 
+        if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
+        goto END_FUNC;
       }
       
-      
-      // IF CHANGED CLOSE CONNECTION
-      Flag_TCPConnect[EMR] = RESET;Modem_PutString("AT+QICLOSE=2"); 
-      if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
-      goto END_FUNC;
-    }
-   
       goto END_FUNC;
     }   
-   
+    
     // SERVER IP 3
     else if(Ptr = strstr((char*)Config_Buffer,"IP3"))
     {
@@ -9794,32 +9986,32 @@ void Check_Config(void)
         // IF CHANGED CLOSE CONNECTION
         
       }
-          if(Ptr = strstr((char*)Config_Buffer,"PORT3"))
-    {
-      Ptr += 6;
-      if(atoi(Ptr) < 65536)
+      if(Ptr = strstr((char*)Config_Buffer,"PORT3"))
       {
-        SRVR_Port[TER] = atoi(Ptr);
-        Flag_OK = SET;
+        Ptr += 6;
+        if(atoi(Ptr) < 65536)
+        {
+          SRVR_Port[TER] = atoi(Ptr);
+          Flag_OK = SET;
+          
+          sprintf(GP_Buffer,"SETIP3,%s,SETPORT3,%d",SRVR_IP[TER],SRVR_Port[TER]);
+        }
+        else 
+        {
+          Flag_INVALID = SET;
+        }
         
-         sprintf(GP_Buffer,"SETIP3,%s,SETPORT3,%d",SRVR_IP[TER],SRVR_Port[TER]);
-      }
-      else 
-      {
-        Flag_INVALID = SET;
+        
+        // IF CHANGED CLOSE CONNECTION
+        Flag_TCPConnect[TER] = RESET;Modem_PutString("AT+QICLOSE=1"); 
+        if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
+        goto END_FUNC;
       }
       
-      
-      // IF CHANGED CLOSE CONNECTION
-      Flag_TCPConnect[TER] = RESET;Modem_PutString("AT+QICLOSE=1"); 
-      if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
-      goto END_FUNC;
-    }
-   
       goto END_FUNC;
     }   
-   
-       else if(Ptr = strstr((char*)Config_Buffer,"DNS1"))
+    
+    else if(Ptr = strstr((char*)Config_Buffer,"DNS1"))
     {
       
       Ptr += 4;
@@ -9864,41 +10056,41 @@ void Check_Config(void)
             SRVR_IP[MAIN][GP_Counter] = *Ptr;
           }
         }
-       
-     
+        
+        
         
         Flag_OK = SET; 
         // IF CHANGED CLOSE CONNECTION
         
       }
-          if(Ptr = strstr((char*)Config_Buffer,"PORT1"))
-    {
-      Ptr += 6;
-      if(atoi(Ptr) < 65536)
+      if(Ptr = strstr((char*)Config_Buffer,"PORT1"))
       {
-        SRVR_Port[MAIN] = atoi(Ptr);
-        Flag_OK = SET;
+        Ptr += 6;
+        if(atoi(Ptr) < 65536)
+        {
+          SRVR_Port[MAIN] = atoi(Ptr);
+          Flag_OK = SET;
+          
+          sprintf(GP_Buffer,"SETDNS1,%s,SETPORT1,%d",SRVR_IP[MAIN],SRVR_Port[MAIN]);
+          
+          
+        }
+        else 
+        {
+          Flag_INVALID = SET;
+        }
         
-           sprintf(GP_Buffer,"SETDNS1,%s,SETPORT1,%d",SRVR_IP[MAIN],SRVR_Port[MAIN]);
-       
- 
-      }
-      else 
-      {
-        Flag_INVALID = SET;
+        
+        // IF CHANGED CLOSE CONNECTION
+        Flag_TCPConnect[MAIN] = RESET;Modem_PutString("AT+QICLOSE=0"); 
+        if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
+        goto END_FUNC;
       }
       
-      
-      // IF CHANGED CLOSE CONNECTION
-      Flag_TCPConnect[MAIN] = RESET;Modem_PutString("AT+QICLOSE=0"); 
-      if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
-      goto END_FUNC;
-    }
-   
       goto END_FUNC;
     }   
-   
-        else if(Ptr = strstr((char*)Config_Buffer,"DNS2"))
+    
+    else if(Ptr = strstr((char*)Config_Buffer,"DNS2"))
     {
       
       Ptr += 4;
@@ -9943,40 +10135,40 @@ void Check_Config(void)
             SRVR_IP[EMR][GP_Counter] = *Ptr;
           }
         }
-       
-     
+        
+        
         
         Flag_OK = SET; 
         // IF CHANGED CLOSE CONNECTION
         
       }
-          if(Ptr = strstr((char*)Config_Buffer,"PORT1"))
-    {
-      Ptr += 6;
-      if(atoi(Ptr) < 65536)
+      if(Ptr = strstr((char*)Config_Buffer,"PORT1"))
       {
-        SRVR_Port[EMR] = atoi(Ptr);
-        Flag_OK = SET;
+        Ptr += 6;
+        if(atoi(Ptr) < 65536)
+        {
+          SRVR_Port[EMR] = atoi(Ptr);
+          Flag_OK = SET;
+          
+          sprintf(GP_Buffer,"SETDNS2,%s,SETPORT2,%d",SRVR_IP[EMR],SRVR_Port[EMR]);
+          
+          
+        }
+        else 
+        {
+          Flag_INVALID = SET;
+        }
         
-           sprintf(GP_Buffer,"SETDNS2,%s,SETPORT2,%d",SRVR_IP[EMR],SRVR_Port[EMR]);
-       
- 
-      }
-      else 
-      {
-        Flag_INVALID = SET;
+        
+        // IF CHANGED CLOSE CONNECTION
+        Flag_TCPConnect[EMR] = RESET;Modem_PutString("AT+QICLOSE=2"); 
+        if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
+        goto END_FUNC;
       }
       
-      
-      // IF CHANGED CLOSE CONNECTION
-      Flag_TCPConnect[EMR] = RESET;Modem_PutString("AT+QICLOSE=2"); 
-      if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
-      goto END_FUNC;
-    }
-   
       goto END_FUNC;
     }   
-   
+    
     else if(Ptr = strstr((char*)Config_Buffer,"DNS3"))
     {
       
@@ -10022,198 +10214,198 @@ void Check_Config(void)
             SRVR_IP[TER][GP_Counter] = *Ptr;
           }
         }
-       
-     
+        
+        
         
         Flag_OK = SET; 
         // IF CHANGED CLOSE CONNECTION
         
       }
-          if((Ptr = strstr((char*)Config_Buffer,"PORT3")))
-    {
-      Ptr += 6;
-      if(atoi(Ptr) < 65536)
+      if((Ptr = strstr((char*)Config_Buffer,"PORT3")))
       {
-        SRVR_Port[TER] = atoi(Ptr);
-        Flag_OK = SET;
+        Ptr += 6;
+        if(atoi(Ptr) < 65536)
+        {
+          SRVR_Port[TER] = atoi(Ptr);
+          Flag_OK = SET;
+          
+          sprintf(GP_Buffer,"SETDNS3,%s,SETPORT3,%d",SRVR_IP[TER],SRVR_Port[TER]);
+          
+          
+        }
+        else 
+        {
+          Flag_INVALID = SET;
+        }
         
-           sprintf(GP_Buffer,"SETDNS3,%s,SETPORT3,%d",SRVR_IP[TER],SRVR_Port[TER]);
-       
- 
-      }
-      else 
-      {
-        Flag_INVALID = SET;
+        
+        // IF CHANGED CLOSE CONNECTION
+        Flag_TCPConnect[EMR] = RESET;Modem_PutString("AT+QICLOSE=1"); 
+        if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
+        goto END_FUNC;
       }
       
-      
-      // IF CHANGED CLOSE CONNECTION
-      Flag_TCPConnect[EMR] = RESET;Modem_PutString("AT+QICLOSE=1"); 
-      if(Flag_SerialConfig == RESET)WAIT_MODEM_RESP(10);
-      goto END_FUNC;
-    }
-   
       goto END_FUNC;
     }   
-   
-   else if ((Ptr = strstr((char*)Config_Buffer, "SETAPN")) != NULL)
-{
-    char *APN_Start;
-    char *APN_End;
-    size_t APN_Len;
-    size_t i;
-    size_t Used;
-    unsigned char Ch;
-
-    Flag_INVALID = SET;
-    Flag_SYNErr  = RESET;
-    Flag_OK      = RESET;
-
-    /*----- SKIP COMMAND KEYWORD -------------------------------*/
-    APN_Start = Ptr + 6;        // Skip "SETAPN"
-
-    /*----- CHECK SPACE AFTER COMMAND --------------------------*/
-    if (*APN_Start != ' ')
-        goto END_FUNC;
-
-    APN_Start++;                // Skip one space
-
-    /*----- FIND END OF APN VALUE ------------------------------*/
-    APN_End = APN_Start;
-
-    while ((*APN_End != '\r') &&
-           (*APN_End != '\n') &&
-           (*APN_End != '\0'))
+    
+    else if ((Ptr = strstr((char*)Config_Buffer, "SETAPN")) != NULL)
     {
+      char *APN_Start;
+      char *APN_End;
+      size_t APN_Len;
+      size_t i;
+      size_t Used;
+      unsigned char Ch;
+      
+      Flag_INVALID = SET;
+      Flag_SYNErr  = RESET;
+      Flag_OK      = RESET;
+      
+      /*----- SKIP COMMAND KEYWORD -------------------------------*/
+      APN_Start = Ptr + 6;        // Skip "SETAPN"
+      
+      /*----- CHECK SPACE AFTER COMMAND --------------------------*/
+      if (*APN_Start != ' ')
+        goto END_FUNC;
+      
+      APN_Start++;                // Skip one space
+      
+      /*----- FIND END OF APN VALUE ------------------------------*/
+      APN_End = APN_Start;
+      
+      while ((*APN_End != '\r') &&
+             (*APN_End != '\n') &&
+               (*APN_End != '\0'))
+      {
         APN_End++;
-    }
-
-    APN_Len = (size_t)(APN_End - APN_Start);
-
-    /*----- VALIDATE APN LENGTH -------------------------------*/
-    if ((APN_Len == 0) || (APN_Len >= sizeof(GPRSData.APN_Name)))
+      }
+      
+      APN_Len = (size_t)(APN_End - APN_Start);
+      
+      /*----- VALIDATE APN LENGTH -------------------------------*/
+      if ((APN_Len == 0) || (APN_Len >= sizeof(GPRSData.APN_Name)))
         goto END_FUNC;
-
-    /*----- VALIDATE APN CHARACTERS ---------------------------*/
-    for (i = 0; i < APN_Len; i++)
-    {
+      
+      /*----- VALIDATE APN CHARACTERS ---------------------------*/
+      for (i = 0; i < APN_Len; i++)
+      {
         Ch = (unsigned char)APN_Start[i];
-
+        
         if (!((Ch >= 'a' && Ch <= 'z') ||
               (Ch >= 'A' && Ch <= 'Z') ||
-              (Ch >= '0' && Ch <= '9') ||
-              (Ch == '.') ||
-              (Ch == '-') ||
-              (Ch == '_')))
+                (Ch >= '0' && Ch <= '9') ||
+                  (Ch == '.') ||
+                    (Ch == '-') ||
+                      (Ch == '_')))
         {
-            goto END_FUNC;
+          goto END_FUNC;
         }
-    }
-
-    /*----- VALIDATE DOT POSITION -----------------------------*/
-    if ((APN_Start[0] == '.') ||
-        (APN_Start[APN_Len - 1] == '.'))
-    {
+      }
+      
+      /*----- VALIDATE DOT POSITION -----------------------------*/
+      if ((APN_Start[0] == '.') ||
+          (APN_Start[APN_Len - 1] == '.'))
+      {
         goto END_FUNC;
+      }
+      
+      /*----- COPY VALID APN ------------------------------------*/
+      memcpy(GPRSData.APN_Name, APN_Start, APN_Len);
+      GPRSData.APN_Name[APN_Len] = '\0';
+      
+      /*----- COMMAND SUCCESS -----------------------------------*/
+      Flag_INVALID = RESET;
+      Flag_SYNErr  = RESET;
+      Flag_OK      = SET;
+      
+      
+      
+      
+      
+      goto END_FUNC;
     }
-
-    /*----- COPY VALID APN ------------------------------------*/
-    memcpy(GPRSData.APN_Name, APN_Start, APN_Len);
-    GPRSData.APN_Name[APN_Len] = '\0';
-
-    /*----- COMMAND SUCCESS -----------------------------------*/
-    Flag_INVALID = RESET;
-    Flag_SYNErr  = RESET;
-    Flag_OK      = SET;
-
-   
-
- 
-
-    goto END_FUNC;
-}
     
-  else if ((Ptr = strstr((char*)Config_Buffer, "SETREPORT")) != NULL)
-{
-    uint32_t Report_Value[5] = {0};
-    uint32_t Value;
-    uint8_t i;
-    uint8_t Digit;
-    char *P;
-    size_t Used;
-    int Len;
-
-    Flag_INVALID = SET;
-    Flag_SYNErr  = RESET;
-    Flag_OK      = RESET;
-
-    /*----- SKIP COMMAND KEYWORD -------------------------------*/
-    P = Ptr + 9;                      // Skip "SETREPORT"
-
-    /*----- EXTRACT ALL FIVE REPORT INTERVALS ------------------*/
-    for (i = 0; i < 5; i++)
+    else if ((Ptr = strstr((char*)Config_Buffer, "SETREPORT")) != NULL)
     {
+      uint32_t Report_Value[5] = {0};
+      uint32_t Value;
+      uint8_t i;
+      uint8_t Digit;
+      char *P;
+      size_t Used;
+      int Len;
+      
+      Flag_INVALID = SET;
+      Flag_SYNErr  = RESET;
+      Flag_OK      = RESET;
+      
+      /*----- SKIP COMMAND KEYWORD -------------------------------*/
+      P = Ptr + 9;                      // Skip "SETREPORT"
+      
+      /*----- EXTRACT ALL FIVE REPORT INTERVALS ------------------*/
+      for (i = 0; i < 5; i++)
+      {
         /* Each parameter must start with '*' */
         if (*P != '*')
-            goto END_FUNC;
-
+          goto END_FUNC;
+        
         P++;
-
+        
         /* Empty or non-numeric parameter */
         if ((*P < '0') || (*P > '9'))
-            goto END_FUNC;
-
+          goto END_FUNC;
+        
         Value = 0;
-
+        
         /* Extract numerical value */
         while ((*P >= '0') && (*P <= '9'))
         {
-            Digit = (uint8_t)(*P - '0');
-
-            /* Prevent overflow and values above 65535 */
-            if (Value > ((65535UL - Digit) / 10UL))
-                goto END_FUNC;
-
-            Value = (Value * 10UL) + Digit;
-            P++;
+          Digit = (uint8_t)(*P - '0');
+          
+          /* Prevent overflow and values above 65535 */
+          if (Value > ((65535UL - Digit) / 10UL))
+            goto END_FUNC;
+          
+          Value = (Value * 10UL) + Digit;
+          P++;
         }
-
+        
         /* Zero interval is not allowed */
         if (Value == 0)
-            goto END_FUNC;
-
+          goto END_FUNC;
+        
         Report_Value[i] = Value;
-    }
-
-    /*----- CHECK COMMAND TERMINATION -------------------------*/
-    if (*P == '\r')
+      }
+      
+      /*----- CHECK COMMAND TERMINATION -------------------------*/
+      if (*P == '\r')
         P++;
-
-    if (*P == '\n')
+      
+      if (*P == '\n')
         P++;
-
-    /* Reject extra parameters or unwanted characters */
-    if (*P != '\0')
+      
+      /* Reject extra parameters or unwanted characters */
+      if (*P != '\0')
         goto END_FUNC;
-
- 
-    /*----- UPDATE REPORT INTERVAL PARAMETERS -----------------*/
-    Active_Time    = (uint16_t)Report_Value[0];
-    StandBy_Time   = (uint16_t)Report_Value[1];
-    StopMode_Time  = (uint16_t)Report_Value[2];
-    HLTH_FRQ       = (uint16_t)Report_Value[3];
-    ED_Time        = (uint16_t)Report_Value[4];
-
-    /*----- COMMAND SUCCESS -----------------------------------*/
-    Flag_INVALID = RESET;
-    Flag_SYNErr  = RESET;
-    Flag_OK      = SET;
-
-   
-    goto END_FUNC;
-} 
-   
-   else if(Ptr = strstr((char*)Config_Buffer,"TT-"))
+      
+      
+      /*----- UPDATE REPORT INTERVAL PARAMETERS -----------------*/
+      Active_Time    = (uint16_t)Report_Value[0];
+      StandBy_Time   = (uint16_t)Report_Value[1];
+      StopMode_Time  = (uint16_t)Report_Value[2];
+      HLTH_FRQ       = (uint16_t)Report_Value[3];
+      ED_Time        = (uint16_t)Report_Value[4];
+      
+      /*----- COMMAND SUCCESS -----------------------------------*/
+      Flag_INVALID = RESET;
+      Flag_SYNErr  = RESET;
+      Flag_OK      = SET;
+      
+      
+      goto END_FUNC;
+    } 
+    
+    else if(Ptr = strstr((char*)Config_Buffer,"TT-"))
     {
       Flag_INVALID = RESET;
       Flag_SYNErr = RESET;
@@ -10435,7 +10627,7 @@ void Check_Config(void)
       }
       goto END_FUNC;
     }
-       //#5 GG 27/06/202
+    //#5 GG 27/06/202
     else if(strstr((char*)Config_Buffer,"SETSOSTRIGGER"))
     {
       Send_SMS(SOSTRG,RESET);
@@ -10446,41 +10638,41 @@ void Check_Config(void)
     }
     
     
-     //##20 : EMGSMSINFO 1 0 xxxxxxxxxx RJ52GA1871
-       else if((Ptr = strstr((char*)Config_Buffer,"EMGSMSINFO")))
-       {
-        Ptr += 26 ;SPtr = Ptr;
+    //##20 : EMGSMSINFO 1 0 xxxxxxxxxx RJ52GA1871
+    else if((Ptr = strstr((char*)Config_Buffer,"EMGSMSINFO")))
+    {
+      Ptr += 26 ;SPtr = Ptr;
       if((Ptr = strstr(Ptr,"\r")))
+      {
+        memset(loc_buffer,0,50);           
+        if(((Ptr-SPtr) < 17) && (Ptr > SPtr))
         {
-          memset(loc_buffer,0,50);           
-          if(((Ptr-SPtr) < 17) && (Ptr > SPtr))
-          {
-            strncpy(loc_buffer,SPtr,Ptr-SPtr); 
-            Ptr = &loc_buffer[0];
-            
-      
-        
-        
-            memset(Vehicle.VRN,0,17);
-            memcpy(&Vehicle.VRN[0],loc_buffer,strlen(loc_buffer));
-            Flag_SYNErr = RESET;
-            Send_SMS(SMSINFO,RESET);
-            
-                 sprintf(GP_Buffer,",SETEMGSMSINFO 1 0 xxxxxxxxxx %s",Vehicle.VRN);
-        strcat(CC_Source_TER,GP_Buffer);
-            Flag_OK = SET;
-          }
-          else 
-          {
-            Flag_INVALID = SET;
-            Flag_SYNErr = RESET;
-            Flag_OK = RESET;
-          }
+          strncpy(loc_buffer,SPtr,Ptr-SPtr); 
+          Ptr = &loc_buffer[0];
+          
+          
+          
+          
+          memset(Vehicle.VRN,0,17);
+          memcpy(&Vehicle.VRN[0],loc_buffer,strlen(loc_buffer));
+          Flag_SYNErr = RESET;
+          Send_SMS(SMSINFO,RESET);
+          
+          sprintf(GP_Buffer,",SETEMGSMSINFO 1 0 xxxxxxxxxx %s",Vehicle.VRN);
+          strcat(CC_Source_TER,GP_Buffer);
+          Flag_OK = SET;
         }
-         goto END_FUNC;
-      }    
+        else 
+        {
+          Flag_INVALID = SET;
+          Flag_SYNErr = RESET;
+          Flag_OK = RESET;
+        }
+      }
+      goto END_FUNC;
+    }    
     
-       else 
+    else 
     {
       Flag_SYNErr  = SET;
       Flag_INVALID = RESET;
@@ -11150,1353 +11342,1353 @@ void Check_Config(void)
       Flag_OA_Srvr = SET;
       AMD3_Validating_Response(Config_Buffer,loc_buffer,&Flag_OK, &Flag_SYNErr, &Flag_INVALID);
       /* reset the params*/
-//      for(uint8_t i= 0 ; i < 5 ; i++){
-//        commdkey[i]  = 0;
-//        cckey[i]     = 0; }
-//      Flag_SETcmd  = RESET;
-//      Flag_GETcmd  = RESET;
-//      Flag_CLRcmd  = RESET;
-//      Flag_INVALID = RESET;
-//      Flag_OK      = RESET;
-//      Flag_SKIP    = RESET;
-//      commandkey   = 0;
-//      cmdindex     = 0;
-//      
-//      
-//      
-//      /* Identify the requested command operation. */
-//      if (strstr((char *)Config_Buffer,"SET") != NULL)Flag_SETcmd  = SET;
-//      else if (strstr((char *)Config_Buffer,"GET") != NULL)Flag_GETcmd  = SET;
-//      else if (strstr((char *)Config_Buffer,"CLR") != NULL)Flag_CLRcmd  = SET;
-//      else                                                 Flag_INVALID = SET;
-//      
-//      
-//      if(Flag_SETcmd ||Flag_GETcmd ||Flag_CLRcmd)
-//      {
-//        /* Packet delimiters: sptrcmd points to '$' and dptrcmd to '*'. */
-//        char *sptrcmd, *dptrcmd,*cntPtr;
-//        
-//        sptrcmd = NULL;
-//        dptrcmd = NULL;
-//        cntPtr  = NULL;
-//        
-//        
-//        
-//        
-//        
-//        //Validate CRC
-//        if((sptrcmd = strstr((char*)Config_Buffer,"$")))
-//        {
-//          sptrcmd++;                                                          // EXCLUDE '$' AND '*' FROM CRC CALCULATION
-//          
-//          if((dptrcmd = strstr((char*)sptrcmd,"*")))
-//          {
-//            // init variables for crc validation
-//            char
-//              calculatedcrc,
-//              receivedcrc;
-//            
-//            uint8_t
-//              len = 0; 
-//            
-//            
-//            
-//            //extract crc from given string
-//            {
-//              if(*(dptrcmd+1) >= 'A')
-//              {
-//                receivedcrc = *(dptrcmd+1) - 'A' + 10;
-//              }
-//              else 
-//              {
-//                receivedcrc = *(dptrcmd+1) - '0';
-//              }
-//              
-//              receivedcrc *= 16;
-//              
-//              if(*(dptrcmd+2) >= 'A')
-//              {
-//                receivedcrc += *(dptrcmd+2) - 'A' + 10;
-//              }
-//              else 
-//              {
-//                receivedcrc += *(dptrcmd+2) - '0';
-//              }
-//              
-//            }
-//            
-//            len  = (dptrcmd-sptrcmd);
-//            
-//            //Calculate CRC from the given string
-//            calculatedcrc  = CalcXORCheksum(sptrcmd,len);
-//            
-//            
-//            if(calculatedcrc == receivedcrc)
-//            {
-//              
-//              Flag_OTACFG = SET;       
-//              /*Update     total cmd id = commandkey
-//              and total no of cmds = cmdcount*/
-//              {
-//                if(Flag_SETcmd)
-//                {
-//                  //take the start pointer
-//                  if((cntPtr = strstr((char*)Config_Buffer,"$"))) 
-//                    
-//                    //max 5 cmd  
-//                    while(cmdcount < 5)
-//                    {
-//                      if((cntPtr = strstr((char*)cntPtr,":"))) 
-//                      {
-//                        commdkey[cmdcount] = atoi(cntPtr-3);
-//                        
-//                        cntPtr++;
-//                        cmdcount++;
-//                      }
-//                      else 
-//                      {
-//                        break;
-//                      }
-//                    }
-//                  
-//                  //get the ptr to get started
-//                  if((sptrcmd = strstr((char*)Config_Buffer,"$")))
-//                  {
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))__NOP();
-//                    
-//                  }
-//                  
-//                }
-//                
-//                
-//                else  if(Flag_GETcmd || Flag_CLRcmd)
-//                {
-//                  //take the start pointer
-//                  if(Flag_GETcmd)
-//                  {
-//                    cntPtr = strstr((char*)Config_Buffer,"GET");
-//                  } 
-//                  if(Flag_CLRcmd)
-//                  {
-//                    cntPtr = strstr((char*)Config_Buffer,"CLR");
-//                  }
-//                  //max 5 cmd  
-//                  while(cmdcount < 5)
-//                  {
-//                    if((cntPtr = strstr((char*)cntPtr,","))) 
-//                    {
-//                      commdkey[cmdcount] = atoi(cntPtr+1);
-//                      
-//                      cntPtr++;
-//                      cmdcount++;
-//                    }
-//                    else 
-//                    {
-//                      break;
-//                    }
-//                  } 
-//                } 
-//              }
-//              
-//              
-//              char TempBuff[50];
-//              
-//              memset(SourceIP,0,sizeof(SourceIP));
-//              
-//              
-//              //                        if(Flag_ServerConf[MAIN]){memcpy(&SourceIP[0],&SRVR_IP[MAIN][0],sizeof(SourceIP)); SourcePort = SRVR_Port[MAIN];}
-//              //                   else if (Flag_SerialConfig){__NOP();}
-//              //                                            else {memcpy(&SourceIP[0],&SRVR_IP[EMR][0] ,sizeof(SourceIP)); SourcePort = SRVR_Port[EMR];}
-//              
-//              memset(GP_Buffer,0,sizeof(GP_Buffer));
-//              
-//              
-//              if(Flag_SETcmd){sprintf(GP_Buffer,"SET");}
-//              else if(Flag_GETcmd){sprintf(GP_Buffer,"GET");}
-//              else if(Flag_CLRcmd){sprintf(GP_Buffer,"CLR");}
-//              
-//              
-//              memset(TempBuff,0,sizeof(TempBuff));
-//              
-//              
-//              
-//              
-//            CMD : 
-//              
-//              
-//              {
-//                
-//                commandkey =  commdkey[cmdindex];
-//                cmdindex++; // for next command
-//                cmdcount--; // reduce the command count to pending commands
-//              }
-//              
-//              
-//              switch(commandkey)
-//              {
-//              case 1:
-//                {
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,FW_ver_UK); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    
-//                  } 
-//                }
-//                break;
-//                
-//              case 2: //PVT IP
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    
-//                    sprintf(&SRVR_IP[MAIN][0],"23.20.152.204");
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    
-//                    Flag_TCPCloseAfterResp[MAIN] = SET;
-//                    TCP_ClosewaitTime = 10;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[MAIN]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }
-//                  
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[MAIN]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                  
-//                  if(Flag_SETcmd)
-//                  {
-//                    
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))
-//                    {
-//                      sptrcmd++;
-//                      
-//                      if((dptrcmd = strstr((char*)sptrcmd,","))){}
-//                      else if((dptrcmd = strstr((char*)sptrcmd,"*"))){}
-//                      
-//                      if(dptrcmd)
-//                      {
-//                        memset(loc_buffer,0,sizeof(loc_buffer));
-//                        if(((dptrcmd-sptrcmd) < 17) && (dptrcmd > sptrcmd))
-//                        {
-//                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
-//                          memset(&SRVR_IP[MAIN][0],0,50);
-//                          memcpy(&SRVR_IP[MAIN][0],loc_buffer,strlen(loc_buffer));
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = SET;
-//                          Flag_SKIP = SET;
-//                          memset(TempBuff,0,sizeof(TempBuff));
-//                          sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[MAIN]); 
-//                          strcat(GP_Buffer,TempBuff);
-//                          Flag_TCPCloseAfterResp[MAIN] = SET;
-//                          TCP_ClosewaitTime = 10;
-//                        }
-//                        else 
-//                        {
-//                          Flag_INVALID = SET;
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = RESET;
-//                        }
-//                        
-//                      }
-//                    }  
-//                    
-//                    
-//                  }
-//                  
-//                } break;
-//                
-//                
-//              case 3: //MAIN PORT 
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    SRVR_Port[MAIN] = 8090;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[MAIN]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_TCPCloseAfterResp[MAIN] = SET;
-//                    TCP_ClosewaitTime = 10;                     
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[MAIN]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar >= 1000 && localVar <= 65000)
-//                      {
-//                        SRVR_Port[MAIN] = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[MAIN]); 
-//                        strcat(GP_Buffer,TempBuff);
-//                        Flag_TCPCloseAfterResp[MAIN] = SET;
-//                        TCP_ClosewaitTime = 10;
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                
-//                break;
-//                
-//              case 4: //EMR IP
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    
-//                    sprintf(&SRVR_IP[EMR][0],"13.234.46.63");
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[EMR]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_TCPCloseAfterResp[EMR] = SET;
-//                    TCP_ClosewaitTime = 10;
-//                  }
-//                  
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[EMR]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                  
-//                  if(Flag_SETcmd)
-//                  {
-//                    
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))
-//                    {
-//                      sptrcmd++;
-//                      
-//                      if((dptrcmd = strstr((char*)sptrcmd,","))){}
-//                      else if((dptrcmd = strstr((char*)sptrcmd,"*"))){}
-//                      
-//                      if(dptrcmd)
-//                      {
-//                        memset(loc_buffer,0,sizeof(loc_buffer));
-//                        if(((dptrcmd-sptrcmd) < 17) && (dptrcmd > sptrcmd))
-//                        {
-//                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
-//                          memset(&SRVR_IP[EMR][0],0,50);
-//                          memcpy(&SRVR_IP[EMR][0],loc_buffer,strlen(loc_buffer));
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = SET;
-//                          Flag_SKIP = SET;
-//                          memset(TempBuff,0,sizeof(TempBuff));
-//                          sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[EMR]); 
-//                          strcat(GP_Buffer,TempBuff);
-//                          Flag_TCPCloseAfterResp[EMR] = SET;
-//                          TCP_ClosewaitTime = 10;
-//                        }
-//                        else 
-//                        {
-//                          Flag_INVALID = SET;
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = RESET;
-//                        }
-//                        
-//                      }
-//                    }  
-//                    
-//                    
-//                  }
-//                  
-//                }
-//                break;
-//                
-//                
-//              case 5: //EMR PORT 
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    SRVR_Port[EMR] = 20020;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[EMR]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_TCPCloseAfterResp[EMR] = SET;
-//                    TCP_ClosewaitTime = 10;
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[EMR]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar >= 1000 && localVar <= 65000)
-//                      {
-//                        SRVR_Port[EMR] = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[EMR]); 
-//                        strcat(GP_Buffer,TempBuff);
-//                        Flag_TCPCloseAfterResp[EMR] = SET;
-//                        TCP_ClosewaitTime = 10;
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                
-//                break;
-//                
-//                
-//              case 6: // CONTROL NUMBER
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    
-//                    sprintf(Vehicle.Master_No[1],"N.A0000000"); 
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[1]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }
-//                  
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[1]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                  
-//                  if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))
-//                    {
-//                      sptrcmd++;
-//                      
-//                      if((dptrcmd = strstr((char*)sptrcmd,","))){}
-//                      else if((dptrcmd = strstr((char*)sptrcmd,"*"))){}
-//                      
-//                      if(dptrcmd)
-//                      {
-//                        memset(loc_buffer,0,sizeof(loc_buffer));
-//                        if(((dptrcmd-sptrcmd) == 13) || 
-//                           ((dptrcmd-sptrcmd) == 10) ||
-//                             ((dptrcmd-sptrcmd) == 11))
-//                        {
-//                          if((dptrcmd-sptrcmd) == 11)dptrcmd--; // from GPRS
-//                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
-//                          
-//                          Ptr= &loc_buffer[0];
-//                          while(*Ptr != '\0'){if(*Ptr < '0' || *Ptr > '9'){Flag_INVALID = SET;Flag_SYNErr = RESET;break;} Ptr++;} 
-//                          
-//                          if(Flag_INVALID == RESET)
-//                          {
-//                            Flag_SYNErr = RESET;
-//                            Flag_OK = SET;
-//                            Flag_SKIP = SET;
-//                            memset(TempBuff,0,sizeof(TempBuff));
-//                            sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[1]); 
-//                            strcat(GP_Buffer,TempBuff);
-//                            memcpy(&Vehicle.Master_No[1][0],loc_buffer,15); 
-//                          }
-//                        }                        
-//                        else 
-//                        {
-//                          Flag_INVALID = SET;
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = RESET;
-//                        } 
-//                      }
-//                    }       
-//                  }  
-//                } 
-//                
-//                break;
-//                
-//              case 7:  //APN
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    
-//                    sprintf(&GPRSData.SET_APN[0],"taisysnet");
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.SET_APN); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }
-//                  
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.SET_APN); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                  
-//                  if(Flag_SETcmd)
-//                  {
-//                    
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))
-//                    {
-//                      sptrcmd++;
-//                      
-//                      if((dptrcmd = strstr((char*)sptrcmd,",")))__NOP();
-//                      else if((dptrcmd = strstr((char*)sptrcmd,"*")))__NOP();
-//                      
-//                      if(dptrcmd)
-//                      {
-//                        
-//                        
-//                        memset(loc_buffer,0,sizeof(loc_buffer));
-//                        if(((dptrcmd-sptrcmd) < 32) && (dptrcmd > sptrcmd))
-//                        {
-//                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
-//                          memset(&GPRSData.SET_APN[0],0,32);
-//                          memcpy(&GPRSData.SET_APN[0],loc_buffer,strlen(loc_buffer));
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = SET;
-//                          Flag_SKIP = SET;
-//                          memset(TempBuff,0,sizeof(TempBuff));
-//                          sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.SET_APN); 
-//                          strcat(GP_Buffer,TempBuff);
-//                        }
-//                        else 
-//                        {
-//                          Flag_INVALID = SET;
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = RESET;
-//                        }
-//                        
-//                      }
-//                    }  
-//                    
-//                    
-//                  }
-//                  
-//                } break;
-//                
-//                
-//              case 8:  //Time2Sleep
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    Time2Sleep= 0;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Time2Sleep); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Time2Sleep); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar <= 3600)
-//                      {
-//                        Time2Sleep  = localVar;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,Time2Sleep); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                
-//                break;
-//                
-//              case 9: //SL
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    Speed_Limit= 80;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Speed_Limit); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Speed_Limit); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1; 
-//                      uint8_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar >= 10 && localVar <= 220)
-//                      {
-//                        Speed_Limit = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,Speed_Limit); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                
-//                break;
-//                
-//              case 10: //HA
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    HA= 2.50;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HA); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HA); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      
-//                      float localVar =  atof(sptrcmd); 
-//                      
-//                      if(localVar >= 0.1f && localVar <= 3.0f)
-//                      {
-//                        HA          = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HA); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                
-//                break;
-//                
-//              case 11: //HB
-//                {
-//                  
-//                  if(Flag_CLRcmd)
-//                  {
-//                    HB= 2.50;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HB); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }
-//                  
-//                  else if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HB); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  } 
-//                  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      
-//                      float localVar =  atof(sptrcmd); 
-//                      
-//                      if(localVar >= 0.1f && localVar <= 3.0f)
-//                      {
-//                        HB          = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HB); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                    
-//                  }
-//                  
-//                }
-//                break;
-//                
-//              case 12: //RT
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    RT= 35;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,RT); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,RT); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar >= 10 && localVar < 360)
-//                      {
-//                        RT = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,RT); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                break;
-//                
-//                
-//                
-//              case 13:  //VRN
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    
-//                    if(Protocol == UK_PC)  sprintf(Vehicle.VRN,"NA00000000");                                            // VEHICLE REGISTRATION NO.
-//                    else   sprintf(Vehicle.VRN,"UN");  
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.VRN); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }
-//                  
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.VRN); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                  
-//                  if(Flag_SETcmd)
-//                  {
-//                    
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))
-//                    {
-//                      sptrcmd++;
-//                      
-//                      if((dptrcmd = strstr((char*)sptrcmd,",")))__NOP();
-//                      else if((dptrcmd = strstr((char*)sptrcmd,"*")))__NOP();
-//                      
-//                      if(dptrcmd)
-//                      {
-//                        
-//                        
-//                        memset(loc_buffer,0,sizeof(loc_buffer));
-//                        if(((dptrcmd-sptrcmd) < 17) && (dptrcmd > sptrcmd))
-//                        {
-//                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
-//                          memset(Vehicle.VRN,0,sizeof(Vehicle.VRN));
-//                          memcpy(&Vehicle.VRN[0],loc_buffer,strlen(loc_buffer));
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = SET;
-//                          Flag_SKIP = SET;
-//                          memset(TempBuff,0,sizeof(TempBuff));
-//                          sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.VRN); 
-//                          strcat(GP_Buffer,TempBuff);
-//                        }
-//                        else 
-//                        {
-//                          Flag_INVALID = SET;
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = RESET;
-//                        }
-//                        
-//                      }
-//                    }  
-//                    
-//                    
-//                  }
-//                  
-//                } break;
-//                
-//              case 14: //ACTIVE TIME
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    Active_Time= 10;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Active_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Active_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar >= 5 && localVar <= 3600)
-//                      {
-//                        Active_Time  = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,Active_Time); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                
-//                break;
-//                
-//              case 15: //STDBY TIME
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    StandBy_Time= 30;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,StandBy_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,StandBy_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(StandBy_Time >= 5 && StandBy_Time <= 3600)
-//                      {
-//                        StandBy_Time  = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,StandBy_Time); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                
-//                break;
-//                
-//              case 16: //Emergency Interval:  ES_Time
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    ES_Time= 30;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ES_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }   
-//                  else if(Flag_GETcmd)
-//                  { 
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ES_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar >= 5 && localVar <= 3600)
-//                      {
-//                        ES_Time = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK     = SET;
-//                        Flag_SKIP   = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,ES_Time); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                  } 
-//                }
-//                break;
-//                
-//              case 17://ED  TIMER
-//                {
-//                  
-//                  if(Flag_CLRcmd)
-//                  {
-//                    ED_Time= 1800;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ED_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }
-//                  
-//                  else if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ED_Time); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  } 
-//                  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      
-//                      uint16_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar >= 60 && localVar <= 7200)
-//                      {
-//                        ED_Time  = localVar;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = SET;
-//                        Flag_SKIP = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,ED_Time); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                    
-//                  }
-//                  
-//                }
-//                
-//                break;
-//                
-//              case 18://restart
-//                {
-//                  
-//                  if(Flag_CLRcmd)
-//                  {
-//                    restartdowncount= 20;
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,restartdowncount); 
-//                    strcat(GP_Buffer,TempBuff);
-//                  }
-//                  
-//                  else if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,restartdowncount); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  } 
-//                  
-//                  else if(Flag_SETcmd)
-//                  {
-//                    
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
-//                    {
-//                      sptrcmd += 1;
-//                      
-//                      uint8_t localVar =  atoi(sptrcmd); 
-//                      
-//                      if(localVar <= 60)
-//                      {
-//                        restartdowncount  = atoi(sptrcmd);
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = SET;
-//                        Flag_SKIP = SET;
-//                        memset(TempBuff,0,sizeof(TempBuff));
-//                        sprintf(TempBuff,"|%03d:%d:1", commandkey,restartdowncount); 
-//                        strcat(GP_Buffer,TempBuff);
-//                      }
-//                      else 
-//                      {
-//                        
-//                        Flag_INVALID = SET;
-//                        Flag_SYNErr = RESET;
-//                        Flag_OK = RESET;
-//                      }
-//                    }  
-//                    
-//                  }
-//                  
-//                }
-//                break;
-//                
-//              case 19: //IMEI
-//                {
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.IMEI_No); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  } 
-//                  
-//                } break;
-//                
-//              case 20: //EMERGENCY OFF
-//                { 
-//                  if(Flag_CLRcmd)
-//                  {
-//                    
-//                    
-//                    if(Flag_Emrgcy == SET)
-//                    {
-//                      ED_Timer = 0;
-//                      Flag_Emrgcy = RESET;
-//                      
-//                      Save_EMR();
-//                      
-//                      Flag_EA = RESET;
-//                      Flag_EA_OFF = SET;  
-//                      
-//                      Flag_MAIN_PKT = SET;
-//                      Flag_TER_PKT = SET;
-//                      ServerHit_Time = 3; 
-//                      TER_ServerHit_Time = TER_HitTime + 3;
-//                      
-//                      Flag_EM_LED = RESET; 
-//                      Get_EMRGY_PKT(); 
-//                      Flag_HitServ = SET;
-//                      
-//                      Flag_OK = SET;
-//                      Flag_SKIP = SET;
-//                      
-//                      memset(TempBuff,0,sizeof(TempBuff));
-//                      sprintf(TempBuff,"|%03d:1", commandkey); 
-//                      strcat(GP_Buffer,TempBuff);
-//                      
-//                      
-//                      
-//                    } 
-//                    else
-//                    {
-//                      Flag_INVALID = SET;
-//                    }
-//                    
-//                  }  
-//                } 
-//                break;
-//                
-//              case 21: //EMERGENCY CONTROL NUMBER
-//                {
-//                  if(Flag_CLRcmd)
-//                  {
-//                    
-//                    sprintf(Vehicle.Master_No[0],"N.A0000000"); 
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[0]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    
-//                  }
-//                  
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[0]); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                  
-//                  if(Flag_SETcmd)
-//                  {
-//                    
-//                    if((sptrcmd = strstr((char*)sptrcmd,":")))
-//                    {
-//                      sptrcmd++;
-//                      
-//                      if((dptrcmd = strstr((char*)sptrcmd,",")))__NOP();
-//                      else if((dptrcmd = strstr((char*)sptrcmd,"*")))__NOP();
-//                      
-//                      if(dptrcmd)
-//                      {
-//                        memset(loc_buffer,0,sizeof(loc_buffer));
-//                        if(((dptrcmd-sptrcmd) == 13) || 
-//                           ((dptrcmd-sptrcmd) == 10) ||
-//                             ((dptrcmd-sptrcmd) == 11))
-//                        {
-//                          if((dptrcmd-sptrcmd) == 11)dptrcmd--; // from GPRS
-//                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
-//                          
-//                          Ptr= &loc_buffer[0];
-//                          while(*Ptr != '\0'){if(*Ptr < '0' || *Ptr > '9'){Flag_INVALID = SET;Flag_SYNErr = RESET;break;} Ptr++;} 
-//                          
-//                          if(Flag_INVALID == RESET)
-//                          {
-//                            Flag_SYNErr = RESET;
-//                            Flag_OK = SET;
-//                            Flag_SKIP = SET;
-//                            memset(TempBuff,0,sizeof(TempBuff));
-//                            sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[0]); 
-//                            strcat(GP_Buffer,TempBuff);
-//                            memcpy(&Vehicle.Master_No[0][0],loc_buffer,15); 
-//                          }
-//                        }                        
-//                        else 
-//                        {
-//                          Flag_INVALID = SET;
-//                          Flag_SYNErr = RESET;
-//                          Flag_OK = RESET;
-//                        } 
-//                      }
-//                    }       
-//                  }  
-//                } 
-//                
-//                break;
-//                
-//                
-//              case 22:
-//                {
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%d:1", commandkey,GPRSData.Signal_Strength); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                } break;
-//                
-//              case 23: 
-//                {
-//                  if(Flag_GETcmd)
-//                  {
-//                    
-//                    memset(TempBuff,0,sizeof(TempBuff));
-//                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.TagID); 
-//                    strcat(GP_Buffer,TempBuff);
-//                    Flag_OK = SET;
-//                    Flag_SKIP = SET;
-//                  }
-//                }
-//                break;
-//                
-//              default : Flag_INVALID = SET; break;
-//              
-//              
-//              }
-//              if(cmdcount)goto CMD;
-//              
-//            }
-//            
-//            else Flag_INVALID = SET;
-//            
-//          }
-//          else Flag_INVALID = SET;
-//          
-//        }
-//        
-//      }
+      //      for(uint8_t i= 0 ; i < 5 ; i++){
+      //        commdkey[i]  = 0;
+      //        cckey[i]     = 0; }
+      //      Flag_SETcmd  = RESET;
+      //      Flag_GETcmd  = RESET;
+      //      Flag_CLRcmd  = RESET;
+      //      Flag_INVALID = RESET;
+      //      Flag_OK      = RESET;
+      //      Flag_SKIP    = RESET;
+      //      commandkey   = 0;
+      //      cmdindex     = 0;
+      //      
+      //      
+      //      
+      //      /* Identify the requested command operation. */
+      //      if (strstr((char *)Config_Buffer,"SET") != NULL)Flag_SETcmd  = SET;
+      //      else if (strstr((char *)Config_Buffer,"GET") != NULL)Flag_GETcmd  = SET;
+      //      else if (strstr((char *)Config_Buffer,"CLR") != NULL)Flag_CLRcmd  = SET;
+      //      else                                                 Flag_INVALID = SET;
+      //      
+      //      
+      //      if(Flag_SETcmd ||Flag_GETcmd ||Flag_CLRcmd)
+      //      {
+      //        /* Packet delimiters: sptrcmd points to '$' and dptrcmd to '*'. */
+      //        char *sptrcmd, *dptrcmd,*cntPtr;
+      //        
+      //        sptrcmd = NULL;
+      //        dptrcmd = NULL;
+      //        cntPtr  = NULL;
+      //        
+      //        
+      //        
+      //        
+      //        
+      //        //Validate CRC
+      //        if((sptrcmd = strstr((char*)Config_Buffer,"$")))
+      //        {
+      //          sptrcmd++;                                                          // EXCLUDE '$' AND '*' FROM CRC CALCULATION
+      //          
+      //          if((dptrcmd = strstr((char*)sptrcmd,"*")))
+      //          {
+      //            // init variables for crc validation
+      //            char
+      //              calculatedcrc,
+      //              receivedcrc;
+      //            
+      //            uint8_t
+      //              len = 0; 
+      //            
+      //            
+      //            
+      //            //extract crc from given string
+      //            {
+      //              if(*(dptrcmd+1) >= 'A')
+      //              {
+      //                receivedcrc = *(dptrcmd+1) - 'A' + 10;
+      //              }
+      //              else 
+      //              {
+      //                receivedcrc = *(dptrcmd+1) - '0';
+      //              }
+      //              
+      //              receivedcrc *= 16;
+      //              
+      //              if(*(dptrcmd+2) >= 'A')
+      //              {
+      //                receivedcrc += *(dptrcmd+2) - 'A' + 10;
+      //              }
+      //              else 
+      //              {
+      //                receivedcrc += *(dptrcmd+2) - '0';
+      //              }
+      //              
+      //            }
+      //            
+      //            len  = (dptrcmd-sptrcmd);
+      //            
+      //            //Calculate CRC from the given string
+      //            calculatedcrc  = CalcXORCheksum(sptrcmd,len);
+      //            
+      //            
+      //            if(calculatedcrc == receivedcrc)
+      //            {
+      //              
+      //              Flag_OTACFG = SET;       
+      //              /*Update     total cmd id = commandkey
+      //              and total no of cmds = cmdcount*/
+      //              {
+      //                if(Flag_SETcmd)
+      //                {
+      //                  //take the start pointer
+      //                  if((cntPtr = strstr((char*)Config_Buffer,"$"))) 
+      //                    
+      //                    //max 5 cmd  
+      //                    while(cmdcount < 5)
+      //                    {
+      //                      if((cntPtr = strstr((char*)cntPtr,":"))) 
+      //                      {
+      //                        commdkey[cmdcount] = atoi(cntPtr-3);
+      //                        
+      //                        cntPtr++;
+      //                        cmdcount++;
+      //                      }
+      //                      else 
+      //                      {
+      //                        break;
+      //                      }
+      //                    }
+      //                  
+      //                  //get the ptr to get started
+      //                  if((sptrcmd = strstr((char*)Config_Buffer,"$")))
+      //                  {
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))__NOP();
+      //                    
+      //                  }
+      //                  
+      //                }
+      //                
+      //                
+      //                else  if(Flag_GETcmd || Flag_CLRcmd)
+      //                {
+      //                  //take the start pointer
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    cntPtr = strstr((char*)Config_Buffer,"GET");
+      //                  } 
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    cntPtr = strstr((char*)Config_Buffer,"CLR");
+      //                  }
+      //                  //max 5 cmd  
+      //                  while(cmdcount < 5)
+      //                  {
+      //                    if((cntPtr = strstr((char*)cntPtr,","))) 
+      //                    {
+      //                      commdkey[cmdcount] = atoi(cntPtr+1);
+      //                      
+      //                      cntPtr++;
+      //                      cmdcount++;
+      //                    }
+      //                    else 
+      //                    {
+      //                      break;
+      //                    }
+      //                  } 
+      //                } 
+      //              }
+      //              
+      //              
+      //              char TempBuff[50];
+      //              
+      //              memset(SourceIP,0,sizeof(SourceIP));
+      //              
+      //              
+      //              //                        if(Flag_ServerConf[MAIN]){memcpy(&SourceIP[0],&SRVR_IP[MAIN][0],sizeof(SourceIP)); SourcePort = SRVR_Port[MAIN];}
+      //              //                   else if (Flag_SerialConfig){__NOP();}
+      //              //                                            else {memcpy(&SourceIP[0],&SRVR_IP[EMR][0] ,sizeof(SourceIP)); SourcePort = SRVR_Port[EMR];}
+      //              
+      //              memset(GP_Buffer,0,sizeof(GP_Buffer));
+      //              
+      //              
+      //              if(Flag_SETcmd){sprintf(GP_Buffer,"SET");}
+      //              else if(Flag_GETcmd){sprintf(GP_Buffer,"GET");}
+      //              else if(Flag_CLRcmd){sprintf(GP_Buffer,"CLR");}
+      //              
+      //              
+      //              memset(TempBuff,0,sizeof(TempBuff));
+      //              
+      //              
+      //              
+      //              
+      //            CMD : 
+      //              
+      //              
+      //              {
+      //                
+      //                commandkey =  commdkey[cmdindex];
+      //                cmdindex++; // for next command
+      //                cmdcount--; // reduce the command count to pending commands
+      //              }
+      //              
+      //              
+      //              switch(commandkey)
+      //              {
+      //              case 1:
+      //                {
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,FW_ver_UK); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    
+      //                  } 
+      //                }
+      //                break;
+      //                
+      //              case 2: //PVT IP
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    
+      //                    sprintf(&SRVR_IP[MAIN][0],"23.20.152.204");
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    
+      //                    Flag_TCPCloseAfterResp[MAIN] = SET;
+      //                    TCP_ClosewaitTime = 10;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[MAIN]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }
+      //                  
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[MAIN]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                  
+      //                  if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))
+      //                    {
+      //                      sptrcmd++;
+      //                      
+      //                      if((dptrcmd = strstr((char*)sptrcmd,","))){}
+      //                      else if((dptrcmd = strstr((char*)sptrcmd,"*"))){}
+      //                      
+      //                      if(dptrcmd)
+      //                      {
+      //                        memset(loc_buffer,0,sizeof(loc_buffer));
+      //                        if(((dptrcmd-sptrcmd) < 17) && (dptrcmd > sptrcmd))
+      //                        {
+      //                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
+      //                          memset(&SRVR_IP[MAIN][0],0,50);
+      //                          memcpy(&SRVR_IP[MAIN][0],loc_buffer,strlen(loc_buffer));
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = SET;
+      //                          Flag_SKIP = SET;
+      //                          memset(TempBuff,0,sizeof(TempBuff));
+      //                          sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[MAIN]); 
+      //                          strcat(GP_Buffer,TempBuff);
+      //                          Flag_TCPCloseAfterResp[MAIN] = SET;
+      //                          TCP_ClosewaitTime = 10;
+      //                        }
+      //                        else 
+      //                        {
+      //                          Flag_INVALID = SET;
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = RESET;
+      //                        }
+      //                        
+      //                      }
+      //                    }  
+      //                    
+      //                    
+      //                  }
+      //                  
+      //                } break;
+      //                
+      //                
+      //              case 3: //MAIN PORT 
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    SRVR_Port[MAIN] = 8090;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[MAIN]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_TCPCloseAfterResp[MAIN] = SET;
+      //                    TCP_ClosewaitTime = 10;                     
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[MAIN]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar >= 1000 && localVar <= 65000)
+      //                      {
+      //                        SRVR_Port[MAIN] = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[MAIN]); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                        Flag_TCPCloseAfterResp[MAIN] = SET;
+      //                        TCP_ClosewaitTime = 10;
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                
+      //                break;
+      //                
+      //              case 4: //EMR IP
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    
+      //                    sprintf(&SRVR_IP[EMR][0],"13.234.46.63");
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[EMR]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_TCPCloseAfterResp[EMR] = SET;
+      //                    TCP_ClosewaitTime = 10;
+      //                  }
+      //                  
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[EMR]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                  
+      //                  if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))
+      //                    {
+      //                      sptrcmd++;
+      //                      
+      //                      if((dptrcmd = strstr((char*)sptrcmd,","))){}
+      //                      else if((dptrcmd = strstr((char*)sptrcmd,"*"))){}
+      //                      
+      //                      if(dptrcmd)
+      //                      {
+      //                        memset(loc_buffer,0,sizeof(loc_buffer));
+      //                        if(((dptrcmd-sptrcmd) < 17) && (dptrcmd > sptrcmd))
+      //                        {
+      //                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
+      //                          memset(&SRVR_IP[EMR][0],0,50);
+      //                          memcpy(&SRVR_IP[EMR][0],loc_buffer,strlen(loc_buffer));
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = SET;
+      //                          Flag_SKIP = SET;
+      //                          memset(TempBuff,0,sizeof(TempBuff));
+      //                          sprintf(TempBuff,"|%03d:%s:1", commandkey,SRVR_IP[EMR]); 
+      //                          strcat(GP_Buffer,TempBuff);
+      //                          Flag_TCPCloseAfterResp[EMR] = SET;
+      //                          TCP_ClosewaitTime = 10;
+      //                        }
+      //                        else 
+      //                        {
+      //                          Flag_INVALID = SET;
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = RESET;
+      //                        }
+      //                        
+      //                      }
+      //                    }  
+      //                    
+      //                    
+      //                  }
+      //                  
+      //                }
+      //                break;
+      //                
+      //                
+      //              case 5: //EMR PORT 
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    SRVR_Port[EMR] = 20020;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[EMR]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_TCPCloseAfterResp[EMR] = SET;
+      //                    TCP_ClosewaitTime = 10;
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[EMR]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar >= 1000 && localVar <= 65000)
+      //                      {
+      //                        SRVR_Port[EMR] = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,SRVR_Port[EMR]); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                        Flag_TCPCloseAfterResp[EMR] = SET;
+      //                        TCP_ClosewaitTime = 10;
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                
+      //                break;
+      //                
+      //                
+      //              case 6: // CONTROL NUMBER
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    
+      //                    sprintf(Vehicle.Master_No[1],"N.A0000000"); 
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[1]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }
+      //                  
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[1]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                  
+      //                  if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))
+      //                    {
+      //                      sptrcmd++;
+      //                      
+      //                      if((dptrcmd = strstr((char*)sptrcmd,","))){}
+      //                      else if((dptrcmd = strstr((char*)sptrcmd,"*"))){}
+      //                      
+      //                      if(dptrcmd)
+      //                      {
+      //                        memset(loc_buffer,0,sizeof(loc_buffer));
+      //                        if(((dptrcmd-sptrcmd) == 13) || 
+      //                           ((dptrcmd-sptrcmd) == 10) ||
+      //                             ((dptrcmd-sptrcmd) == 11))
+      //                        {
+      //                          if((dptrcmd-sptrcmd) == 11)dptrcmd--; // from GPRS
+      //                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
+      //                          
+      //                          Ptr= &loc_buffer[0];
+      //                          while(*Ptr != '\0'){if(*Ptr < '0' || *Ptr > '9'){Flag_INVALID = SET;Flag_SYNErr = RESET;break;} Ptr++;} 
+      //                          
+      //                          if(Flag_INVALID == RESET)
+      //                          {
+      //                            Flag_SYNErr = RESET;
+      //                            Flag_OK = SET;
+      //                            Flag_SKIP = SET;
+      //                            memset(TempBuff,0,sizeof(TempBuff));
+      //                            sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[1]); 
+      //                            strcat(GP_Buffer,TempBuff);
+      //                            memcpy(&Vehicle.Master_No[1][0],loc_buffer,15); 
+      //                          }
+      //                        }                        
+      //                        else 
+      //                        {
+      //                          Flag_INVALID = SET;
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = RESET;
+      //                        } 
+      //                      }
+      //                    }       
+      //                  }  
+      //                } 
+      //                
+      //                break;
+      //                
+      //              case 7:  //APN
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    
+      //                    sprintf(&GPRSData.SET_APN[0],"taisysnet");
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.SET_APN); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }
+      //                  
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.SET_APN); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                  
+      //                  if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))
+      //                    {
+      //                      sptrcmd++;
+      //                      
+      //                      if((dptrcmd = strstr((char*)sptrcmd,",")))__NOP();
+      //                      else if((dptrcmd = strstr((char*)sptrcmd,"*")))__NOP();
+      //                      
+      //                      if(dptrcmd)
+      //                      {
+      //                        
+      //                        
+      //                        memset(loc_buffer,0,sizeof(loc_buffer));
+      //                        if(((dptrcmd-sptrcmd) < 32) && (dptrcmd > sptrcmd))
+      //                        {
+      //                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
+      //                          memset(&GPRSData.SET_APN[0],0,32);
+      //                          memcpy(&GPRSData.SET_APN[0],loc_buffer,strlen(loc_buffer));
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = SET;
+      //                          Flag_SKIP = SET;
+      //                          memset(TempBuff,0,sizeof(TempBuff));
+      //                          sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.SET_APN); 
+      //                          strcat(GP_Buffer,TempBuff);
+      //                        }
+      //                        else 
+      //                        {
+      //                          Flag_INVALID = SET;
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = RESET;
+      //                        }
+      //                        
+      //                      }
+      //                    }  
+      //                    
+      //                    
+      //                  }
+      //                  
+      //                } break;
+      //                
+      //                
+      //              case 8:  //Time2Sleep
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    Time2Sleep= 0;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Time2Sleep); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Time2Sleep); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar <= 3600)
+      //                      {
+      //                        Time2Sleep  = localVar;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,Time2Sleep); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                
+      //                break;
+      //                
+      //              case 9: //SL
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    Speed_Limit= 80;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Speed_Limit); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Speed_Limit); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1; 
+      //                      uint8_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar >= 10 && localVar <= 220)
+      //                      {
+      //                        Speed_Limit = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,Speed_Limit); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                
+      //                break;
+      //                
+      //              case 10: //HA
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    HA= 2.50;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HA); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HA); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      
+      //                      float localVar =  atof(sptrcmd); 
+      //                      
+      //                      if(localVar >= 0.1f && localVar <= 3.0f)
+      //                      {
+      //                        HA          = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HA); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                
+      //                break;
+      //                
+      //              case 11: //HB
+      //                {
+      //                  
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    HB= 2.50;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HB); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }
+      //                  
+      //                  else if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HB); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  } 
+      //                  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      
+      //                      float localVar =  atof(sptrcmd); 
+      //                      
+      //                      if(localVar >= 0.1f && localVar <= 3.0f)
+      //                      {
+      //                        HB          = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%0.2f:1", commandkey,HB); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                    
+      //                  }
+      //                  
+      //                }
+      //                break;
+      //                
+      //              case 12: //RT
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    RT= 35;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,RT); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,RT); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar >= 10 && localVar < 360)
+      //                      {
+      //                        RT = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,RT); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                break;
+      //                
+      //                
+      //                
+      //              case 13:  //VRN
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    
+      //                    if(Protocol == UK_PC)  sprintf(Vehicle.VRN,"NA00000000");                                            // VEHICLE REGISTRATION NO.
+      //                    else   sprintf(Vehicle.VRN,"UN");  
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.VRN); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }
+      //                  
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.VRN); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                  
+      //                  if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))
+      //                    {
+      //                      sptrcmd++;
+      //                      
+      //                      if((dptrcmd = strstr((char*)sptrcmd,",")))__NOP();
+      //                      else if((dptrcmd = strstr((char*)sptrcmd,"*")))__NOP();
+      //                      
+      //                      if(dptrcmd)
+      //                      {
+      //                        
+      //                        
+      //                        memset(loc_buffer,0,sizeof(loc_buffer));
+      //                        if(((dptrcmd-sptrcmd) < 17) && (dptrcmd > sptrcmd))
+      //                        {
+      //                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
+      //                          memset(Vehicle.VRN,0,sizeof(Vehicle.VRN));
+      //                          memcpy(&Vehicle.VRN[0],loc_buffer,strlen(loc_buffer));
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = SET;
+      //                          Flag_SKIP = SET;
+      //                          memset(TempBuff,0,sizeof(TempBuff));
+      //                          sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.VRN); 
+      //                          strcat(GP_Buffer,TempBuff);
+      //                        }
+      //                        else 
+      //                        {
+      //                          Flag_INVALID = SET;
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = RESET;
+      //                        }
+      //                        
+      //                      }
+      //                    }  
+      //                    
+      //                    
+      //                  }
+      //                  
+      //                } break;
+      //                
+      //              case 14: //ACTIVE TIME
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    Active_Time= 10;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Active_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,Active_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar >= 5 && localVar <= 3600)
+      //                      {
+      //                        Active_Time  = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,Active_Time); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                
+      //                break;
+      //                
+      //              case 15: //STDBY TIME
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    StandBy_Time= 30;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,StandBy_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,StandBy_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(StandBy_Time >= 5 && StandBy_Time <= 3600)
+      //                      {
+      //                        StandBy_Time  = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,StandBy_Time); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                
+      //                break;
+      //                
+      //              case 16: //Emergency Interval:  ES_Time
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    ES_Time= 30;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ES_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }   
+      //                  else if(Flag_GETcmd)
+      //                  { 
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ES_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar >= 5 && localVar <= 3600)
+      //                      {
+      //                        ES_Time = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK     = SET;
+      //                        Flag_SKIP   = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,ES_Time); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                  } 
+      //                }
+      //                break;
+      //                
+      //              case 17://ED  TIMER
+      //                {
+      //                  
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    ED_Time= 1800;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ED_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }
+      //                  
+      //                  else if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,ED_Time); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  } 
+      //                  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      
+      //                      uint16_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar >= 60 && localVar <= 7200)
+      //                      {
+      //                        ED_Time  = localVar;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = SET;
+      //                        Flag_SKIP = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,ED_Time); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                    
+      //                  }
+      //                  
+      //                }
+      //                
+      //                break;
+      //                
+      //              case 18://restart
+      //                {
+      //                  
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    restartdowncount= 20;
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,restartdowncount); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                  }
+      //                  
+      //                  else if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,restartdowncount); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  } 
+      //                  
+      //                  else if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))  
+      //                    {
+      //                      sptrcmd += 1;
+      //                      
+      //                      uint8_t localVar =  atoi(sptrcmd); 
+      //                      
+      //                      if(localVar <= 60)
+      //                      {
+      //                        restartdowncount  = atoi(sptrcmd);
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = SET;
+      //                        Flag_SKIP = SET;
+      //                        memset(TempBuff,0,sizeof(TempBuff));
+      //                        sprintf(TempBuff,"|%03d:%d:1", commandkey,restartdowncount); 
+      //                        strcat(GP_Buffer,TempBuff);
+      //                      }
+      //                      else 
+      //                      {
+      //                        
+      //                        Flag_INVALID = SET;
+      //                        Flag_SYNErr = RESET;
+      //                        Flag_OK = RESET;
+      //                      }
+      //                    }  
+      //                    
+      //                  }
+      //                  
+      //                }
+      //                break;
+      //                
+      //              case 19: //IMEI
+      //                {
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,GPRSData.IMEI_No); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  } 
+      //                  
+      //                } break;
+      //                
+      //              case 20: //EMERGENCY OFF
+      //                { 
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    
+      //                    
+      //                    if(Flag_Emrgcy == SET)
+      //                    {
+      //                      ED_Timer = 0;
+      //                      Flag_Emrgcy = RESET;
+      //                      
+      //                      Save_EMR();
+      //                      
+      //                      Flag_EA = RESET;
+      //                      Flag_EA_OFF = SET;  
+      //                      
+      //                      Flag_MAIN_PKT = SET;
+      //                      Flag_TER_PKT = SET;
+      //                      ServerHit_Time = 3; 
+      //                      TER_ServerHit_Time = TER_HitTime + 3;
+      //                      
+      //                      Flag_EM_LED = RESET; 
+      //                      Get_EMRGY_PKT(); 
+      //                      Flag_HitServ = SET;
+      //                      
+      //                      Flag_OK = SET;
+      //                      Flag_SKIP = SET;
+      //                      
+      //                      memset(TempBuff,0,sizeof(TempBuff));
+      //                      sprintf(TempBuff,"|%03d:1", commandkey); 
+      //                      strcat(GP_Buffer,TempBuff);
+      //                      
+      //                      
+      //                      
+      //                    } 
+      //                    else
+      //                    {
+      //                      Flag_INVALID = SET;
+      //                    }
+      //                    
+      //                  }  
+      //                } 
+      //                break;
+      //                
+      //              case 21: //EMERGENCY CONTROL NUMBER
+      //                {
+      //                  if(Flag_CLRcmd)
+      //                  {
+      //                    
+      //                    sprintf(Vehicle.Master_No[0],"N.A0000000"); 
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[0]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    
+      //                  }
+      //                  
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[0]); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                  
+      //                  if(Flag_SETcmd)
+      //                  {
+      //                    
+      //                    if((sptrcmd = strstr((char*)sptrcmd,":")))
+      //                    {
+      //                      sptrcmd++;
+      //                      
+      //                      if((dptrcmd = strstr((char*)sptrcmd,",")))__NOP();
+      //                      else if((dptrcmd = strstr((char*)sptrcmd,"*")))__NOP();
+      //                      
+      //                      if(dptrcmd)
+      //                      {
+      //                        memset(loc_buffer,0,sizeof(loc_buffer));
+      //                        if(((dptrcmd-sptrcmd) == 13) || 
+      //                           ((dptrcmd-sptrcmd) == 10) ||
+      //                             ((dptrcmd-sptrcmd) == 11))
+      //                        {
+      //                          if((dptrcmd-sptrcmd) == 11)dptrcmd--; // from GPRS
+      //                          strncpy(loc_buffer,sptrcmd,dptrcmd-sptrcmd); 
+      //                          
+      //                          Ptr= &loc_buffer[0];
+      //                          while(*Ptr != '\0'){if(*Ptr < '0' || *Ptr > '9'){Flag_INVALID = SET;Flag_SYNErr = RESET;break;} Ptr++;} 
+      //                          
+      //                          if(Flag_INVALID == RESET)
+      //                          {
+      //                            Flag_SYNErr = RESET;
+      //                            Flag_OK = SET;
+      //                            Flag_SKIP = SET;
+      //                            memset(TempBuff,0,sizeof(TempBuff));
+      //                            sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.Master_No[0]); 
+      //                            strcat(GP_Buffer,TempBuff);
+      //                            memcpy(&Vehicle.Master_No[0][0],loc_buffer,15); 
+      //                          }
+      //                        }                        
+      //                        else 
+      //                        {
+      //                          Flag_INVALID = SET;
+      //                          Flag_SYNErr = RESET;
+      //                          Flag_OK = RESET;
+      //                        } 
+      //                      }
+      //                    }       
+      //                  }  
+      //                } 
+      //                
+      //                break;
+      //                
+      //                
+      //              case 22:
+      //                {
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%d:1", commandkey,GPRSData.Signal_Strength); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                } break;
+      //                
+      //              case 23: 
+      //                {
+      //                  if(Flag_GETcmd)
+      //                  {
+      //                    
+      //                    memset(TempBuff,0,sizeof(TempBuff));
+      //                    sprintf(TempBuff,"|%03d:%s:1", commandkey,Vehicle.TagID); 
+      //                    strcat(GP_Buffer,TempBuff);
+      //                    Flag_OK = SET;
+      //                    Flag_SKIP = SET;
+      //                  }
+      //                }
+      //                break;
+      //                
+      //              default : Flag_INVALID = SET; break;
+      //              
+      //              
+      //              }
+      //              if(cmdcount)goto CMD;
+      //              
+      //            }
+      //            
+      //            else Flag_INVALID = SET;
+      //            
+      //          }
+      //          else Flag_INVALID = SET;
+      //          
+      //        }
+      //        
+      //      }
       
       
       if((Flag_SETcmd ||Flag_CLRcmd)&&(Flag_INVALID))Write_Config();
@@ -12541,6 +12733,7 @@ END_FUNC:
     memset(CC_Source_TER,0,sizeof(CC_Source_TER));
     if(CC_Source[0] == '\0' && CC_Source[1] == '\0' && CC_Source[3] == '\0' && CC_Source[4] == '\0')
     {
+      memset(CC_Source, 0, sizeof(CC_Source));
       if(Flag_ServerResp[MAIN])
       {
         sprintf(CC_Source,"%s",SRVR_IP[MAIN]);
@@ -12561,7 +12754,8 @@ END_FUNC:
          || strstr((char*)CC_Source, "|CLR|"))
         sprintf(CC_Source_TER,"%s",CC_Source);
       else
-        sprintf(CC_Source_TER,"%s:%d|%s",CC_Source,CC_PORT,GP_Buffer);
+        sprintf(CC_Source_TER,"%s:%d",CC_Source,CC_PORT);
+//        sprintf(CC_Source_TER,"%s:%d|%s",CC_Source,CC_PORT,GP_Buffer);
     }
     else
     {
@@ -13129,8 +13323,8 @@ void Get_HLTH_PKT(void)
     
   }
   
-    if(Protocol == NIC_PC || Protocol == NIC_OD || Protocol == BSNL_MH
-    || Protocol == UK_PC  || Protocol == UK)
+  if(Protocol == NIC_PC || Protocol == NIC_OD || Protocol == BSNL_MH
+     || Protocol == UK_PC  || Protocol == UK)
   { 
     strcat(HP_BUFFER[0],"*");
   }
@@ -13256,7 +13450,7 @@ void Get_EMRGY_PKT(void)
     memset(BUF,0,10);
     
     memset(buffer,0,100);
- 
+    
     memset(EMR_PKT,0,256);
     
     Ptr = &EMR_PKT[0]; 
@@ -13636,64 +13830,64 @@ void Get_Operator(void)
 
 void Swap_OPS(void)
 {
-   char *Ptr;
-   Get_Operator();
-   Get_Operator();
-   signed char TimeOut;
-   
-   
-   memset(GPRS_Buffer,0,100);
-   GPRS_Buffer[498] = 0;
-   GPRS_Buffer[499] = 0;
-   GPRS_Count = 0; 
-   
-   if(strstr (GPRSData.Operator,"BSNL") || strstr (GPRSData.Operator,"N.A"))
-   {
-     // Auto Switch to 4G2G Network for AIRTEL / VODAFONE
-     Modem_PutString("AT+QCFG=\"nwscanmode\",0,1");WAIT_MODEM_RESP(2); 
-   }
-   else
-   {
-     // Manual Switch to 2G Network for BSNL
-     Modem_PutString("AT+QCFG=\"nwscanmode\",1,1");WAIT_MODEM_RESP(2); 
-   }
-   // RESET Menu
-   Modem_PutString("AT+CFUN=1");WAIT_MODEM_RESP(2); mSec_Delay(3000);
-   // Enable STK Tool set
-   Modem_PutString("AT+QSTK=1,0,60");WAIT_MODEM_RESP(2); mSec_Delay(3000);
-   // Enable STK Tool set
-   Modem_PutString("AT+QURCCFG=\"urcport\"");WAIT_MODEM_RESP(2); mSec_Delay(3000);
-   // Setup Menu
-   Modem_PutString("AT+QSTKGI=37");WAIT_MODEM_RESP(2); mSec_Delay(3000);
-   // Select Sub Menu
-   Modem_PutString("AT+QSTKRSP=37,1");WAIT_MODEM_RESP(2); 
-   Ptr = 0x00; TimeOut = 3;
-   while(Ptr == 0x00)
-   {
-     Ptr = strstr(GPRS_Buffer,"URC: 253");
-     if(Ptr)break;
-     mSec_Delay(1000);
-     IWDG_ReloadCounter();
-     TimeOut--;
-     if(TimeOut < 0) break;
-   }
-   // Select menu item
-   Modem_PutString("AT+QSTKRSP=253,0,1");WAIT_MODEM_RESP(2); 
-   Ptr = 0x00; TimeOut = 3;
-   while(Ptr == 0x00)
-   {
-     Ptr = strstr(GPRS_Buffer,"URC: 36");
-     if(Ptr)break;
-     mSec_Delay(1000);
-     IWDG_ReloadCounter();
-     TimeOut--;
-     if(TimeOut < 0) break;
-   }
-   // Select item  
-   Modem_PutString("AT+QSTKGI=36");WAIT_MODEM_RESP(2);mSec_Delay(3000);
- 
+  char *Ptr;
+  Get_Operator();
+  Get_Operator();
+  signed char TimeOut;
+  
+  
+  memset(GPRS_Buffer,0,100);
+  GPRS_Buffer[498] = 0;
+  GPRS_Buffer[499] = 0;
+  GPRS_Count = 0; 
+  
+  if(strstr (GPRSData.Operator,"BSNL") || strstr (GPRSData.Operator,"N.A"))
+  {
+    // Auto Switch to 4G2G Network for AIRTEL / VODAFONE
+    Modem_PutString("AT+QCFG=\"nwscanmode\",0,1");WAIT_MODEM_RESP(2); 
+  }
+  else
+  {
+    // Manual Switch to 2G Network for BSNL
+    Modem_PutString("AT+QCFG=\"nwscanmode\",1,1");WAIT_MODEM_RESP(2); 
+  }
+  // RESET Menu
+  Modem_PutString("AT+CFUN=1");WAIT_MODEM_RESP(2); mSec_Delay(3000);
+  // Enable STK Tool set
+  Modem_PutString("AT+QSTK=1,0,60");WAIT_MODEM_RESP(2); mSec_Delay(3000);
+  // Enable STK Tool set
+  Modem_PutString("AT+QURCCFG=\"urcport\"");WAIT_MODEM_RESP(2); mSec_Delay(3000);
+  // Setup Menu
+  Modem_PutString("AT+QSTKGI=37");WAIT_MODEM_RESP(2); mSec_Delay(3000);
+  // Select Sub Menu
+  Modem_PutString("AT+QSTKRSP=37,1");WAIT_MODEM_RESP(2); 
+  Ptr = 0x00; TimeOut = 3;
+  while(Ptr == 0x00)
+  {
+    Ptr = strstr(GPRS_Buffer,"URC: 253");
+    if(Ptr)break;
+    mSec_Delay(1000);
+    IWDG_ReloadCounter();
+    TimeOut--;
+    if(TimeOut < 0) break;
+  }
+  // Select menu item
+  Modem_PutString("AT+QSTKRSP=253,0,1");WAIT_MODEM_RESP(2); 
+  Ptr = 0x00; TimeOut = 3;
+  while(Ptr == 0x00)
+  {
+    Ptr = strstr(GPRS_Buffer,"URC: 36");
+    if(Ptr)break;
+    mSec_Delay(1000);
+    IWDG_ReloadCounter();
+    TimeOut--;
+    if(TimeOut < 0) break;
+  }
+  // Select item  
+  Modem_PutString("AT+QSTKGI=36");WAIT_MODEM_RESP(2);mSec_Delay(3000);
+  
   Modem_PutString("AT+QSTKRSP=36,0,1");WAIT_MODEM_RESP(2);mSec_Delay(3000);//tbd gg earlier commented
-   
+  
   if(Flag_ModemOK)
   {
     if(SP_REQ == 0)
@@ -13712,62 +13906,62 @@ void Swap_OPS(void)
       }
       
       
-       
-{
-    if ((imsi == NULL) || (strlen(imsi) < 5U))
-    {
-        memset(GPRSData.Operator,0,sizeof(GPRSData.Operator));
-    }
-
- 
-
-    /* Then check two-digit MNC prefixes. */
-    if (Prefix_In_List(imsi,
-                       Airtel_IMSI_Prefixes,
-                       ARRAY_SIZE(Airtel_IMSI_Prefixes)))
-    {
-       snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","AIRTEL");
-       Sim_Id = 1;
-    }
-
-    if (Prefix_In_List(imsi,
-                       BSNL_IMSI_Prefixes,
-                       ARRAY_SIZE(BSNL_IMSI_Prefixes)))
-    {
-        snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","BSNL");
-        Sim_Id = 2;
-
-    }
-
-    if (Prefix_In_List(imsi,
-                       VI_IMSI_Prefixes_5Digit,
-                       ARRAY_SIZE(VI_IMSI_Prefixes_5Digit)))
-    {
-         snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","VI");
-         Sim_Id = 3;
-    }
-
-    if (Prefix_In_List(imsi,
-                       VI_Legacy_IMSI_Prefixes,
-                       ARRAY_SIZE(VI_Legacy_IMSI_Prefixes)))
-    {
-        snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","VI");
-        Sim_Id = 3;
-    }
-
-     
-}
-
+      
+      {
+        if ((imsi == NULL) || (strlen(imsi) < 5U))
+        {
+          memset(GPRSData.Operator,0,sizeof(GPRSData.Operator));
+        }
+        
+        
+        
+        /* Then check two-digit MNC prefixes. */
+        if (Prefix_In_List(imsi,
+                           Airtel_IMSI_Prefixes,
+                           ARRAY_SIZE(Airtel_IMSI_Prefixes)))
+        {
+          snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","AIRTEL");
+          Sim_Id = 1;
+        }
+        
+        if (Prefix_In_List(imsi,
+                           BSNL_IMSI_Prefixes,
+                           ARRAY_SIZE(BSNL_IMSI_Prefixes)))
+        {
+          snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","BSNL");
+          Sim_Id = 2;
+          
+        }
+        
+        if (Prefix_In_List(imsi,
+                           VI_IMSI_Prefixes_5Digit,
+                           ARRAY_SIZE(VI_IMSI_Prefixes_5Digit)))
+        {
+          snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","VI");
+          Sim_Id = 3;
+        }
+        
+        if (Prefix_In_List(imsi,
+                           VI_Legacy_IMSI_Prefixes,
+                           ARRAY_SIZE(VI_Legacy_IMSI_Prefixes)))
+        {
+          snprintf(GPRSData.Operator,sizeof(GPRSData.Operator),"%s","VI");
+          Sim_Id = 3;
+        }
+        
+        
+      }
+      
       
       // Profile Selection
-     if(strstr (GPRSData.Operator,"BSNL") || strstr (imsi,"40434")) //|| ( strstr (CIMI,"404117104148042") ))
+      if(strstr (GPRSData.Operator,"BSNL") || strstr (imsi,"40434")) //|| ( strstr (CIMI,"404117104148042") ))
       {
 #if defined(TAISYS_VB)
         Modem_PutString("AT+QSTKRSP=36,0,3"); // To Vodafone
 #else
-         Modem_PutString("AT+QSTKRSP=36,0,3"); // To Vodafone
-         
-       // Modem_PutString("AT+QSTKRSP=36,0,1"); // To Airtel
+        Modem_PutString("AT+QSTKRSP=36,0,3"); // To Vodafone
+        
+        // Modem_PutString("AT+QSTKRSP=36,0,1"); // To Airtel
 #endif
       }
       else if((strstr (imsi,"40411")) || (strstr (GPRSData.Operator,"VI")) || (strstr (GPRSData.Operator,"Vodafone"))  || (strstr (GPRSData.Operator,"vi")))
@@ -13778,28 +13972,28 @@ void Swap_OPS(void)
       else
       {
         Modem_PutString("AT+QSTKRSP=36,0,2");  // to BSNL
-       }
-     }
-     else 
-     {
-        sprintf(GPRS_SendBuffer,"AT+QSTKRSP=36,0,%d",SP_REQ); // to requested Profile
-        Modem_PutString(GPRS_SendBuffer);
-     }
-     
-     WAIT_MODEM_RESP(20);
-     while(Ptr == 0x00 || TimeOut > 0)
-     {
-       Ptr = strstr(GPRS_Buffer,"B DONE");
-       if(Ptr)break;
-       mSec_Delay(1000);
-       if(TimeOut)TimeOut--;
-       else break;
-     }
-     SP_REQ = 0; 
-     Modem_PutString("AT+CFUN=1,1");WAIT_MODEM_RESP(10);
-     EC200_ONTime = 15;
+      }
+    }
+    else 
+    {
+      sprintf(GPRS_SendBuffer,"AT+QSTKRSP=36,0,%d",SP_REQ); // to requested Profile
+      Modem_PutString(GPRS_SendBuffer);
+    }
+    
+    WAIT_MODEM_RESP(20);
+    while(Ptr == 0x00 || TimeOut > 0)
+    {
+      Ptr = strstr(GPRS_Buffer,"B DONE");
+      if(Ptr)break;
+      mSec_Delay(1000);
+      if(TimeOut)TimeOut--;
+      else break;
+    }
+    SP_REQ = 0; 
+    Modem_PutString("AT+CFUN=1,1");WAIT_MODEM_RESP(10);
+    EC200_ONTime = 15;
     No_Hit_Time = 0; // tbd by SL
-   }
+  }
 }
 
 /*************************************/
@@ -13958,7 +14152,7 @@ void Send_ACTV_HCHK_Resp(void)
     if(Protocol == BSNL_PC || Protocol == HP_PC)
       strcat(RESP_BUFFER,"NR");
     else if(Protocol == BSNL_MH)                     strcat(RESP_BUFFER,"NR*");
-        else if(Protocol == UK)strcat(RESP_BUFFER,"IN*");
+    else if(Protocol == UK)strcat(RESP_BUFFER,"IN*");
     else                                             strcat(RESP_BUFFER,"01");
   }
   else 
@@ -13978,19 +14172,19 @@ void SendResp(void)
   
   if(Flag_H_A_SMS)
   {
-  Serial_PutString_GPRS(GPRS_SendBuffer);
-Flag_H_A_SMS = RESET;
+    Serial_PutString_GPRS(GPRS_SendBuffer);
+    Flag_H_A_SMS = RESET;
   }
   else
   {
-  Serial_PutString_GPRS("$,GPRS,");
-  Serial_PutString_GPRS(GPRSData.IMEI_No);
-  Serial_PutString_GPRS(",");
-  if((GPRS_SendBuffer[0] == 'O') && (GPRS_SendBuffer[1] == 'K'))
-    strcat(GPRS_SendBuffer,"!");
-  else Serial_PutString_GPRS("OK!\n");
-  //Modem_PutString(GPRS_SendBuffer);
-  Serial_PutString_GPRS(GPRS_SendBuffer);
+    Serial_PutString_GPRS("$,GPRS,");
+    Serial_PutString_GPRS(GPRSData.IMEI_No);
+    Serial_PutString_GPRS(",");
+    if((GPRS_SendBuffer[0] == 'O') && (GPRS_SendBuffer[1] == 'K'))
+      strcat(GPRS_SendBuffer,"!");
+    else Serial_PutString_GPRS("OK!\n");
+    //Modem_PutString(GPRS_SendBuffer);
+    Serial_PutString_GPRS(GPRS_SendBuffer);
   }
   Serial_SendData_GPRS(13);
   Serial_SendData_GPRS(10);mSec_Delay(10);     // SEND DATA FOR UPLOADING THEN LF LF
@@ -14169,8 +14363,8 @@ void Hit_HLT_IP(void)
       
       //sprintf(Ptr,"AT+QIOPEN=3,\"tcp\",\"13.234.46.63\",20015");// SAVE TCP CONNECT COMMAND AS STRING      
       //        sprintf(Ptr,"AT+QIOPEN=3,\"tcp\",\"103.145.37.15\",21000");// SAVE TCP CONNECT COMMAND AS STRING      
-    //  sprintf(Ptr,"AT+QIOPEN=1,3,\"tcp\",\"23.20.152.204\",8053,0,0");// SAVE TCP CONNECT COMMAND AS STRING      
-       sprintf(Ptr,"AT+QIOPEN=1,3,\"tcp\",\"103.145.37.15\",21000,0,0");// SAVE TCP CONNECT COMMAND AS STRING 
+      //  sprintf(Ptr,"AT+QIOPEN=1,3,\"tcp\",\"23.20.152.204\",8053,0,0");// SAVE TCP CONNECT COMMAND AS STRING      
+      sprintf(Ptr,"AT+QIOPEN=1,3,\"tcp\",\"103.145.37.15\",21000,0,0");// SAVE TCP CONNECT COMMAND AS STRING 
       
       Flag_ModemOK = RESET;
       Modem_PutString(Ptr);WAIT_MODEM_CONNECT(HLP);                           // SEND TCP CONNECT COMMAND TO GPRS WAIT FOR CONNECTION
@@ -14197,7 +14391,7 @@ void Hit_HLT_IP(void)
       strcat(Ptr,buff);
       
       Serial_PutString_GPRS(TCP_ServerData); 
-        Serial_SendData_GPRS(13);  Serial_SendData_GPRS(10);
+      Serial_SendData_GPRS(13);  Serial_SendData_GPRS(10);
       Serial_SendData_GPRS(26); WAIT_MODEM_RESP(5);
       
       Hlp_CloseTime = 10;

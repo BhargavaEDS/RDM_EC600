@@ -17,9 +17,9 @@
 #define HW_Ver          "2.0"
 #define HW_DATE_TIME    "2026-01-05 16:00:00"
 
-#define FW_VER          "V1.0.6"                                                // also change version number in gprs.c  
-#define TestmodeVer     "1.0.6"
-#define FW_ver_UK       "V1.00.05"
+#define FW_VER          "V1.0.7"                                                // also change version number in gprs.c  
+#define TestmodeVer     "1.0.7"
+#define FW_ver_UK       "V1.00.07"
 #define SW_Date         "2026-09-29 112'908 Byte" //1.1.3/2
 //#define SW_Date         "2026-12-21 112'908 Byte" //1.1.0
 //#define SW_Date         "2026-12-19 112'908 Byte" 
@@ -42,7 +42,7 @@
 #define TAISYS                                                                  // SENSORISE / IOTVT / TAISYS
 #define TAISYS_AB                                                               // VODA_BSNL / AIRTEL_BSNL / TAISYS_AB / TAISYS_VB
 #define VENDOR_ID        "RDME"
-#define VENDOR_ID_UK      "RDM"
+#define VENDOR_ID_UK      "RDME"
 #define VENDOR_ID_NIC     "RA18"
 #define HEADER_ID        "ID01"
 #define VENDOR_ID_NIC     "RA18"
@@ -103,7 +103,7 @@
 #define PIN_TEMP                GPIO_Pin_4                                      // TO SENSE LDR
 #define PIN_AIN1                GPIO_Pin_5                                      // TO SENSE ANALOG INPUT 1
 #define PIN_PB                  GPIO_Pin_6                                      // TO SENSE PANIC BUTTON
-//#define PIN_AIN4                GPIO_Pin_7                                      // TO SENSE INTERNAL BATTERY VOLTAGE
+#define PIN_AIN4                GPIO_Pin_7                                      // TO SENSE INTERNAL BATTERY VOLTAGE
 #define PORT_ANALOG             GPIOA                                           // ANALOG INPUT PORT
 
                                      // TO SENSE EXTERNAL BATTERY VOLTAGE
@@ -116,7 +116,7 @@
 
 #define PIN_IBV                 GPIO_Pin_2
 #define PIN_AIN3                GPIO_Pin_4                                      // TO SENSE EXTERNAL BATTERY VOLTAGE                               
-//#define PIN_EBV                 GPIO_Pin_3 
+#define PIN_EBV                 GPIO_Pin_3 
 #define PORT_ANALOG3            GPIOC
 
 
